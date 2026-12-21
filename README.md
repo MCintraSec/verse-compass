@@ -1,5 +1,7 @@
 # Verse Compass
 
+[![CI](https://github.com/MCintraSec/verse-compass/actions/workflows/ci.yml/badge.svg)](https://github.com/MCintraSec/verse-compass/actions/workflows/ci.yml)
+
 Describe how you feel, in English or Portuguese, and get real Bible verses that speak to it.
 
 **The AI never writes scripture.** Every verse shown is read from a database of published, public-domain translations. The language model only chooses among verses that were already found there.
