@@ -51,6 +51,20 @@ describe("handleQuestion", () => {
     expect(findAnswer).not.toHaveBeenCalled();
   });
 
+  test.each([
+    [45, "Too many searches for now. Wait a minute and try again."],
+    [90, "Today's searches are used up. Try again in 2 minutes."],
+    [45 * 60, "Today's searches are used up. Try again in 45 minutes."],
+    [60 * 60, "Today's searches are used up. Try again in 60 minutes."],
+    [9 * 60 * 60 - 5, "Today's searches are used up. Try again in 9 hours."],
+  ])("says how long to wait when %i seconds are left", async (seconds, message) => {
+    const response = await handleQuestion(post({ question: "hi" }), {
+      limiter: { check: () => seconds },
+      findAnswer,
+    });
+    expect((await response.json()).error).toBe(message);
+  });
+
   test("tells a limited client how long to wait", async () => {
     const response = await handleQuestion(post({ question: "hi" }), {
       limiter: { check: () => 30 },
@@ -75,6 +89,12 @@ describe("handleQuestion", () => {
     const request = post({ question: "hi" }, { "x-forwarded-for": address });
     await handleQuestion(request, { limiter: allow, findAnswer });
     expect(allow.check).toHaveBeenCalledWith(client);
+  });
+
+  test("does not merge visitors whose IPv4 address the proxy writes in IPv6 form", async () => {
+    const request = post({ question: "hi" }, { "x-forwarded-for": "::ffff:203.0.113.9" });
+    await handleQuestion(request, { limiter: allow, findAnswer });
+    expect(allow.check).toHaveBeenCalledWith("203.0.113.9");
   });
 
   test("logs API errors by status only, since they may quote the request", async () => {

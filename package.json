@@ -6,7 +6,7 @@
   "type": "module",
   "description": "Find real Bible verses for how you feel. The model picks; it never writes scripture.",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12"
   },
   "scripts": {
     "ingest": "python ingest/ingest.py",

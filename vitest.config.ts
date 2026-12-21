@@ -9,10 +9,11 @@ export default defineConfig({
         "**/*.test.*",
         "src/lib/test-support.ts",
         // scripts/ is left out too: command-line tools that need the real database.
-        // Wiring that needs the real database, the 90 MB embedding model or the Claude API.
+        // Wiring that needs the real database, the 118 MB embedding model or the Claude API.
         // It is exercised by `npm run build`, the Docker checks and `npm run eval` instead.
         "src/app/**",
         "src/server/service.ts",
+        // Has a test, but it only runs where the model was downloaded, so not in CI.
         "src/lib/embeddings.ts",
         "evals/run.ts",
       ],

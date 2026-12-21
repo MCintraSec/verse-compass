@@ -78,7 +78,7 @@ describe("verifyPicks", () => {
     expect(rejected).toEqual([{ id: "ISA.41.10", reason: "explanation_cites_scripture" }]);
   });
 
-  test.each(["Like Psalm 23, it comforts.", "Como em Isaías 43.2, você não está só.", "See chapter 4."])(
+  test.each(["Like Psalm 23, it comforts.", "Como em Isaías 43.2, você não está só.", "See chapter 4.", "As the psalm 23 says.", "O versículo 6 completa a ideia."])(
     "rejects an explanation that points elsewhere in the Bible: %s",
     (text) => {
       const { rejected } = verifyPicks(db, candidates, [{ id: "ISA.41.10", explanation: text }]);

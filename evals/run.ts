@@ -10,7 +10,7 @@ import { assertIndexReady } from "../src/lib/vector-index";
 import type { ShownVerse } from "../src/lib/verify";
 import { judge } from "./judge";
 import { computeMetrics, costInDollars, type Failure, findInvented, type Result } from "./metrics";
-import { type Question, QUESTIONS } from "./questions";
+import { type Question, QUESTIONS, sampleQuestions } from "./questions";
 import { renderReport } from "./report";
 
 const REPORT = "evals/report.md";
@@ -19,7 +19,7 @@ const PARALLEL = 4;
 const { values } = parseArgs({ options: { limit: { type: "string" } } });
 const limit = values.limit === undefined ? QUESTIONS.length : Number(values.limit);
 if (!Number.isInteger(limit) || limit < 1) throw new Error("--limit must be a whole number above 0");
-const questions = spread(QUESTIONS, limit);
+const questions = sampleQuestions(limit);
 
 const model = process.env.CLAUDE_MODEL || DEFAULT_MODEL;
 const judgeModel = process.env.JUDGE_MODEL || DEFAULT_MODEL;
@@ -27,6 +27,7 @@ const client = new Anthropic({ maxRetries: 4 });
 const answerUsage: ModelUsage[] = [];
 const judgeUsage: ModelUsage[] = [];
 
+await assertModelsAvailable();
 const db = openDatabase();
 try {
   const embedder = await loadEmbedder();
@@ -68,6 +69,18 @@ try {
   db.close();
 }
 
+/** Asking about a model is free, so a bad key or model name stops the run before any paid call. */
+async function assertModelsAvailable(): Promise<void> {
+  try {
+    await Promise.all([...new Set([model, judgeModel])].map((id) => client.models.retrieve(id)));
+  } catch (error) {
+    throw new Error(
+      `Cannot use the Claude API: ${messageOf(error)}\nCheck ANTHROPIC_API_KEY in .env.local and CLAUDE_MODEL.`,
+      { cause: error },
+    );
+  }
+}
+
 async function evaluate(deps: Dependencies, question: Question): Promise<Result | Failure> {
   try {
     const startedAt = performance.now();
@@ -98,12 +111,9 @@ async function grade(question: Question, verses: ShownVerse[]) {
   }
 }
 
-const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
-
-/** Picks evenly across the list, so a short run still covers every kind of question. */
-function spread<T>(items: T[], count: number): T[] {
-  const size = Math.min(count, items.length);
-  return Array.from({ length: size }, (_, i) => items[Math.floor((i * items.length) / size)]!);
+// A declaration and not a const: the questions run before a const down here would exist.
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 async function mapInParallel<T, R>(items: T[], run: (item: T) => Promise<R>): Promise<R[]> {

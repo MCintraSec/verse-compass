@@ -1,10 +1,11 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, test } from "vitest";
+import { DEFAULT_MODEL } from "../src/lib/claude";
 import { createTestDb } from "../src/lib/test-support";
 import type { ShownVerse } from "../src/lib/verify";
 import { judge } from "./judge";
 import { computeMetrics, costInDollars, findInvented, type Result } from "./metrics";
-import { type Question, QUESTIONS } from "./questions";
+import { type Question, QUESTIONS, sampleQuestions } from "./questions";
 import { renderReport } from "./report";
 
 const verse: ShownVerse = {
@@ -48,6 +49,18 @@ describe("questions", () => {
     expect(new Set(QUESTIONS.map(({ text }) => text)).size).toBe(QUESTIONS.length);
     const groups = new Set(QUESTIONS.map(({ kind, language }) => `${kind} ${language}`));
     expect(groups.size).toBe(8);
+  });
+
+  test("a short run still covers every kind and both languages", () => {
+    const sample = sampleQuestions(5);
+    expect(sample).toHaveLength(5);
+    expect(new Set(sample.map(({ kind }) => kind)).size).toBe(4);
+    expect(new Set(sample.map(({ language }) => language)).size).toBe(2);
+  });
+
+  test("a full run asks every question once, and asking for more changes nothing", () => {
+    expect(new Set(sampleQuestions(QUESTIONS.length))).toEqual(new Set(QUESTIONS));
+    expect(sampleQuestions(999)).toHaveLength(QUESTIONS.length);
   });
 });
 
@@ -95,9 +108,12 @@ describe("computeMetrics", () => {
 });
 
 describe("costInDollars", () => {
+  test("knows the price of the model the site uses", () => {
+    expect(costInDollars([{ model: DEFAULT_MODEL, inputTokens: 1, outputTokens: 1 }])).not.toBeNull();
+  });
   const usage = { inputTokens: 1_000_000, outputTokens: 100_000 };
   test("adds up the price of each model", () => {
-    expect(costInDollars([{ model: "claude-opus-5-5", ...usage }])).toBe(6);
+    expect(costInDollars([{ model: "claude-opus-5-6", ...usage }])).toBe(6);
   });
   test("gives no number for a model without a known price", () => {
     expect(costInDollars([{ model: "other", ...usage }])).toBeNull();

@@ -17,7 +17,10 @@ export default function Home() {
         </p>
         <p>
           What you write is sent to Claude, an AI by Anthropic, to choose the verses. This site does
-          not save it.
+          not save it. Anthropic normally keeps it for 30 days.
+        </p>
+        <p>
+          <a href="https://github.com/MCintraSec/verse-compass">See how it works on GitHub</a>
         </p>
       </footer>
     </>

@@ -94,13 +94,16 @@ function readVerse(db: Db, id: string, translation: string) {
     .get(id, translation);
 }
 
-/** Matches "Psalm 23", "João 3.16" or "chapter 4", using the book names in the database. */
+/**
+ * Matches "Psalm 23", "João 3.16", "chapter 4" or "verse 6", using the book names in the
+ * database. Other names stay capitalized only: "mark 3 things" is not a citation.
+ */
 function bookReferencePattern(db: Db): RegExp {
   const names = db
     .prepare<[], string>("SELECT name_en FROM books UNION SELECT name_pt FROM books")
     .pluck()
     .all();
-  const books = [...names, "[Cc]hapter", "[Cc]apítulo"].join("|");
+  const books = [...names, "psalm", "salmo", "[Cc]hapter", "[Cc]apítulo", "[Vv]erse", "[Vv]ersículo"].join("|");
   return new RegExp(`(?<!\\p{L})(?:${books})s?\\s+\\d`, "u");
 }
 
