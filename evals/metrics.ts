@@ -116,9 +116,11 @@ function countBy<T extends string>(values: T[]): Partial<Record<T, number>> {
   );
 }
 
-/** US dollars per million tokens, from the Claude API price list (November 2026). */
+/** US dollars per million tokens, from the Claude API price list (December 2026). */
 const PRICES: Record<string, { input: number; output: number }> = {
+  "claude-opus-5-6": { input: 4, output: 20 },
   "claude-opus-5-5": { input: 4, output: 20 },
+  "claude-sonnet-5-6": { input: 2, output: 10 },
   "claude-sonnet-5-5": { input: 2, output: 10 },
   "claude-haiku-5-5": { input: 0.1, output: 0.5 },
 };

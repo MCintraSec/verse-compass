@@ -1,0 +1,41 @@
+# The only way from the site to the internet, on a shared server (deploy/compose.shared-proxy.yml).
+# The site holds no API key and has no route out: it sends its Claude requests here, and this
+# adds the key and forwards them. Someone who breaks into the site cannot read the key or connect
+# to anything else. They could still send requests of their own to this one endpoint, so give the
+# key its own workspace in the Claude Console, with a low spend limit.
+{
+	admin off
+	persist_config off
+	auto_https off
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 30s
+			idle 2m
+		}
+	}
+}
+
+:8080 {
+	@messages {
+		method POST
+		path /v1/messages
+	}
+	handle @messages {
+		request_body {
+			# The site's largest request, 40 long verses, is under half of this.
+			max_size 64KB
+		}
+		reverse_proxy https://api.anthropic.com {
+			header_up Host api.anthropic.com
+			header_up X-Api-Key {env.ANTHROPIC_API_KEY}
+			header_up -Authorization
+			transport http {
+				dial_timeout 5s
+				# Each call from the site gives up after 20 seconds.
+				response_header_timeout 30s
+			}
+		}
+	}
+	respond 404
+}

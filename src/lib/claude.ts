@@ -10,7 +10,7 @@ import {
   type VerseModel,
 } from "./verse-model";
 
-export const DEFAULT_MODEL = "claude-opus-5-5";
+export const DEFAULT_MODEL = "claude-opus-5-6";
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 const TIMEOUT_MS = 20_000;
 // Includes the model's thinking, so it is well above what the JSON needs.

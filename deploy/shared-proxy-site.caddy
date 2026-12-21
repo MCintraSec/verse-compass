@@ -1,0 +1,28 @@
+# The site block for a shared Caddy that imports guest sites (see "Deploy next to another site"
+# in the README). The `tls_*` snippet comes from that Caddyfile.
+versecompass.murielcintra.com.br {
+	import tls_{$TLS_MODE}
+
+	# A question has at most 500 characters, so anything much bigger is abuse.
+	request_body {
+		max_size 10KB
+	}
+
+	# On its own line: inside the block below it would delay every header to the end.
+	header -Server
+	# The other security headers come from the app, in next.config.ts.
+	header Strict-Transport-Security "max-age=31536000"
+
+	# The container's health check talks to the app directly; from the internet it does not exist.
+	@health path /api/health
+	respond @health 404
+
+	encode zstd gzip
+	reverse_proxy versecompass-app:3000 {
+		transport http {
+			dial_timeout 3s
+			# Longer than the site's worst case: two Claude calls, each retried once.
+			response_header_timeout 100s
+		}
+	}
+}

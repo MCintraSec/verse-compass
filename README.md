@@ -71,7 +71,7 @@ Setup runs once. It took about 20 minutes on a laptop. If it stops halfway, run 
 | `npm run search -- "I'm afraid of losing my job"` | Searches from the terminal, without Claude's help | no |
 | `npm run check:retrieval` | Checks that search finds well-known fitting verses | no |
 | `npm run eval` | Asks 40 questions, grades the answers and writes `evals/report.md` | yes |
-| `npm run eval -- --limit 5` | Same with fewer questions, without changing the report | yes |
+| `npm run eval -- --limit 5` | Same with fewer questions of every kind, without changing the report | yes |
 | `npm run ingest -- --force` | Downloads the Bibles again and rebuilds the database. Run `npm run embed` after it | no |
 
 ## Tests and CI
@@ -125,11 +125,34 @@ docker compose up -d --build
 
 If the Bible data changed, repeat step 2 and run `docker compose restart app`.
 
-**If ports 80 and 443 are already taken** by another proxy on the server, start only the site with `docker compose up -d --build app`. It listens on `127.0.0.1:3000`, reachable only from the server itself. Point your proxy there and make it append the visitor's address to `X-Forwarded-For`, because the per-visitor limit relies on it. In Nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`. Limit the request size too, as [`deploy/Caddyfile`](deploy/Caddyfile) does.
+**If another site already owns ports 80 and 443**, see [Deploy next to another site](#deploy-next-to-another-site) below. With a proxy outside Docker, such as Nginx, start only the site with `docker compose up -d --build app`. It listens on `127.0.0.1:3000`. Make the proxy append the visitor's address to `X-Forwarded-For`, because the per-visitor limit relies on it: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`. Limit the request size too, as [`deploy/Caddyfile`](deploy/Caddyfile) does.
 
 **Keep exactly one proxy in front of the site.** With two in a row, such as Cloudflare and then Caddy, every visitor seems to come from the same address and they all share one limit.
 
 **API spending** is capped per visitor (`SEARCHES_PER_MINUTE`, `SEARCHES_PER_VISITOR_PER_DAY`) and for everyone together (`SEARCHES_PER_DAY`). The counts live in memory and restart with the container, so also set a monthly limit in the Claude Console.
+
+### Deploy next to another site
+
+This setup is for a server where another project's Caddy, in Docker, already owns ports 80 and 443. The goal is that a break-in here leads nowhere else. [`deploy/compose.shared-proxy.yml`](deploy/compose.shared-proxy.yml) and [`deploy/firewall.sh`](deploy/firewall.sh) set it up:
+
+| Layer | What it stops |
+|---|---|
+| The site publishes no port and joins only internal networks: one shared with the proxy, one with the API gateway | Reaching the other project's containers, the internet or the server |
+| The site holds no API key. A small gateway ([`deploy/api-gateway.Caddyfile`](deploy/api-gateway.Caddyfile)) adds it and forwards only `POST /v1/messages` to the Claude API | Stealing the key or calling other endpoints. A break-in could still spend through this one, so give the key its own workspace with a low spend limit |
+| The gateway's firewall allows HTTPS to public addresses and nothing else | Reaching the server (SSH included), private networks or the cloud metadata address |
+| The firewall rejects new connections from the site to the proxy, and the proxy answers 403 to the other project's domains when a request comes from the guest network | Reaching the other project through the proxy |
+| The embedding model is read from disk and nothing is downloaded at runtime | Fetching code or files after start |
+| A user id no account on the server has, a read-only disk, no Linux capabilities | Owning host files after a container escape |
+| 1.5 CPUs, 1 GB of memory, 200 processes, logs capped at 30 MB, first to be stopped when memory runs out | Starving the other site |
+
+The proxy needs the guest network and a folder of guest sites, then [`deploy/shared-proxy-site.caddy`](deploy/shared-proxy-site.caddy) goes into that folder. In `.env`, add `COMPOSE_FILE=compose.yaml:deploy/compose.shared-proxy.yml`, then:
+
+```bash
+sudo sh deploy/firewall.sh --install    # once; it comes back after every reboot
+docker compose up -d --build
+```
+
+Tested with these compose files and the firewall applied inside Docker, using a stand-in for the site. From the site's network, the internet, the server, the other project's containers and the proxy were all unreachable. The gateway refused other endpoints, and on `POST /v1/messages` the Claude API rejected the gateway's test key, so the key came from the gateway. From the gateway, only HTTPS to public addresses got through.
 
 ## Choosing the embedding model
 

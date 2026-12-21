@@ -1,0 +1,88 @@
+# For a server where another Caddy, in Docker, already owns ports 80 and 443.
+# Use it with: COMPOSE_FILE=compose.yaml:deploy/compose.shared-proxy.yml (in .env).
+#
+# Three networks, so a break-in into the site leads nowhere:
+#   - proxy-convidados: internal, shared only with the proxy, which reaches the site as
+#     versecompass-app. No internet, no route to the proxy's other sites.
+#   - versecompass-internal: internal, between the site and the API gateway only.
+#   - versecompass-egress: the API gateway's way out, limited by deploy/firewall.sh to HTTPS on
+#     public addresses. The site itself is not on it.
+
+services:
+  app:
+    # Not the uid of any user on the server, so even a container escape owns no host files.
+    user: "10010:10010"
+    ports: !reset []
+    environment:
+      # The real key stays with the API gateway (deploy/api-gateway.Caddyfile).
+      ANTHROPIC_API_KEY: held-by-the-api-gateway
+      ANTHROPIC_BASE_URL: http://api-gateway:8080
+    depends_on:
+      api-gateway:
+        condition: service_started
+    tmpfs: !override
+      - /tmp:size=64m
+      - /app/.next/cache:uid=10010,gid=10010,size=256m
+    # Leaves most of the machine to whatever else runs on it, and makes this site the first
+    # one the kernel stops if memory runs out.
+    cpus: 1.5
+    memswap_limit: 1g
+    oom_score_adj: 500
+    ulimits:
+      nofile: 4096
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    networks:
+      guests:
+        aliases: [versecompass-app]
+      internal: {}
+
+  api-gateway:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?Set ANTHROPIC_API_KEY in .env}
+    volumes:
+      - ./deploy/api-gateway.Caddyfile:/etc/caddy/Caddyfile:ro
+    user: "10011:10011"
+    read_only: true
+    tmpfs:
+      - /data:uid=10011,gid=10011,size=16m
+      - /config:uid=10011,gid=10011,size=16m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 0.5
+    mem_limit: 128m
+    memswap_limit: 128m
+    pids_limit: 64
+    oom_score_adj: 500
+    logging: *logging
+    networks:
+      internal:
+        aliases: [api-gateway]
+      egress: {}
+
+  caddy:
+    # The server's own proxy is used instead; this one never starts.
+    profiles: [own-proxy]
+
+networks:
+  guests:
+    name: proxy-convidados
+    external: true
+  internal:
+    name: versecompass-internal
+    internal: true
+    enable_ipv6: false
+    ipam:
+      config:
+        - subnet: 172.31.255.0/24
+  egress:
+    name: versecompass-egress
+    enable_ipv6: false
+    ipam:
+      config:
+        - subnet: 172.31.254.0/24
