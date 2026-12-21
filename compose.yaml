@@ -1,0 +1,52 @@
+name: verse-compass
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?Set ANTHROPIC_API_KEY in .env}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-}
+      SEARCHES_PER_MINUTE: ${SEARCHES_PER_MINUTE:-}
+      SEARCHES_PER_VISITOR_PER_DAY: ${SEARCHES_PER_VISITOR_PER_DAY:-}
+      SEARCHES_PER_DAY: ${SEARCHES_PER_DAY:-}
+    volumes:
+      # The Bible database and the embedding model. Read-only: the site never writes to them.
+      - ./data:/app/data:ro
+    ports:
+      # Reachable only from the server itself. Visitors come in through Caddy.
+      - 127.0.0.1:3000:3000
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache:uid=1000,gid=1000
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    pids_limit: 200
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?Set SITE_DOMAIN in .env}
+    ports:
+      - 80:80
+      - 443:443
+      - 443:443/udp
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+
+volumes:
+  # Holds the HTTPS certificates. Keep it between updates.
+  caddy_data:
+  caddy_config:

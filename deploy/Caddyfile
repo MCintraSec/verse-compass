@@ -1,0 +1,17 @@
+# Caddy requests and renews the HTTPS certificate for this domain by itself.
+{$SITE_DOMAIN} {
+	encode
+
+	# A question has at most 500 characters, so anything much bigger is abuse.
+	request_body {
+		max_size 10KB
+	}
+
+	# The other security headers come from the app, in next.config.ts.
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	reverse_proxy app:3000
+}

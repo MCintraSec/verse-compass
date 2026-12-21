@@ -1,0 +1,18 @@
+node_modules/
+.next/
+coverage/
+__pycache__/
+*.tsbuildinfo
+next-env.d.ts
+
+# Built locally by `npm run setup`
+data/
+
+.env
+.env.*
+!.env.example
+
+# Personal notes, not part of the project
+/Whitepaper.txt
+/PLANO.md
+/EXPLICACAO.md
