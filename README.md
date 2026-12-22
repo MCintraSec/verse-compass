@@ -47,7 +47,7 @@ Prompts ask; code enforces. The prompt tells Claude to choose only from the list
 4. **Explanations are checked as well.** They are the only words Claude writes. One that cites another reference, or quotes words that are not in its verse, is dropped together with its pick.
 5. **Saying no is allowed.** If nothing survives, the site says that nothing fits.
 
-What this does not cover: an explanation could still paraphrase scripture loosely, without quotation marks or a reference. The site shows explanations in a different color, labeled as written by AI, and the evals measure how often it happens.
+What this does not cover: an explanation could still paraphrase scripture loosely, without quotation marks or a reference. The site sets explanations in a different typeface, each labeled "AI note", and the evals measure how often it happens.
 
 [`find-verses.test.ts`](src/lib/find-verses.test.ts) runs the whole flow with a model that lies, and checks that nothing it invents reaches the answer.
 

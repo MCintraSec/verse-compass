@@ -4,8 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Answer } from "../lib/find-verses";
 import { MAX_QUESTION_LENGTH } from "../lib/limits";
+import { Site } from "./site";
 import { useVerseSearch } from "./use-verse-search";
-import { VerseFinder } from "./verse-finder";
 
 const VERSE = {
   id: "PHP.4.6",
@@ -19,8 +19,8 @@ function answer(overrides: Partial<Answer> = {}): Answer {
   return { status: "found", language: "en", verses: [VERSE], showHelplines: false, ...overrides };
 }
 
-function replyWith(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+function replyWith(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
 }
 
 function found(data: Answer = answer()): Response {
@@ -48,31 +48,29 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const questionBox = () => screen.getByLabelText(/tell a friend/) as HTMLTextAreaElement;
+const questionBox = () => screen.getByRole("textbox") as HTMLTextAreaElement;
 
 async function ask(question: string) {
   const user = userEvent.setup();
-  render(<VerseFinder />);
+  render(<Site initialLanguage="en" />);
   await user.type(questionBox(), question);
   await user.click(screen.getByRole("button", { name: "Find verses" }));
   return user;
 }
 
-describe("VerseFinder", () => {
-  test("enables the search only when something is written", async () => {
+describe("Searching", () => {
+  test("sends nothing while the box is empty and points the visitor to it", async () => {
     const user = userEvent.setup();
-    render(<VerseFinder />);
-    const find = screen.getByRole("button", { name: "Find verses" });
-    expect(isDisabled(find)).toBe(true);
+    render(<Site initialLanguage="en" />);
 
     await user.type(questionBox(), "   ");
-    expect(isDisabled(find)).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Find verses" }));
 
-    await user.type(questionBox(), "I feel alone");
-    expect(isDisabled(find)).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(questionBox());
   });
 
-  test("sends the trimmed question and shows the verse with its explanation below", async () => {
+  test("sends the trimmed question and shows the verse with its explanation marked as AI", async () => {
     fetchMock.mockResolvedValue(found());
 
     await ask("  I worry all the time  ");
@@ -80,8 +78,9 @@ describe("VerseFinder", () => {
     const card = (await screen.findByText(VERSE.text)).closest("li")!;
     expect(within(card).getByText(VERSE.reference)).toBeTruthy();
     expect(within(card).getByText(VERSE.translation)).toBeTruthy();
-    expect(card.lastElementChild!.textContent).toBe(VERSE.explanation);
-    expect(screen.getByText(/White is the Bible/)).toBeTruthy();
+    expect(within(card).getByText(VERSE.explanation).textContent).toBe(VERSE.explanation);
+    expect(within(card).getByText("AI note")).toBeTruthy();
+    expect(within(card).getByRole("blockquote").textContent).toBe(VERSE.text);
     expect(screen.getByRole("heading", { name: "A verse for this" })).toBeTruthy();
 
     expect(fetchMock.mock.calls[0]![0]).toBe("/api/verses");
@@ -95,9 +94,7 @@ describe("VerseFinder", () => {
 
     expect(isDisabled(screen.getByRole("button", { name: "Finding verses…" }))).toBe(true);
     expect(screen.getByRole("status").textContent).toMatch(/Reading through the Bible/);
-    for (const example of screen.getAllByRole("button").filter((button) => button.closest(".examples"))) {
-      expect(isDisabled(example)).toBe(true);
-    }
+    expect(screen.queryByRole("list", { name: "Examples" })).toBeNull();
   });
 
   test("shows helplines at once for a crisis question, before the server answers", async () => {
@@ -105,7 +102,9 @@ describe("VerseFinder", () => {
 
     await ask("I don't want to be alive anymore");
 
-    expect(screen.getByRole("heading", { name: "You deserve help from a person right now" })).toBeTruthy();
+    const title = screen.getByRole("heading", { name: "You deserve help from a person right now" });
+    const scrolledTo = vi.mocked(Element.prototype.scrollIntoView).mock.instances as unknown[] as Element[];
+    expect(scrolledTo.some((element) => element.contains(title))).toBe(true);
   });
 
   test("moves focus to the answer when it arrives", async () => {
@@ -131,7 +130,7 @@ describe("VerseFinder", () => {
   test("searches on Enter but not on Shift+Enter", async () => {
     fetchMock.mockReturnValue(new Promise(() => {}));
     const user = userEvent.setup();
-    render(<VerseFinder />);
+    render(<Site initialLanguage="en" />);
 
     await user.type(questionBox(), "first line{Shift>}{Enter}{/Shift}");
     expect(fetchMock).not.toHaveBeenCalled();
@@ -142,7 +141,7 @@ describe("VerseFinder", () => {
 
   test("shows how many characters are left only near the limit", async () => {
     const user = userEvent.setup();
-    render(<VerseFinder />);
+    render(<Site initialLanguage="en" />);
 
     await user.type(questionBox(), "short");
     expect(screen.queryByText(/characters left/)).toBeNull();
@@ -156,16 +155,64 @@ describe("VerseFinder", () => {
   test("searches an example as soon as it is clicked", async () => {
     fetchMock.mockReturnValue(new Promise(() => {}));
     const user = userEvent.setup();
-    render(<VerseFinder />);
+    render(<Site initialLanguage="en" />);
 
-    await user.click(screen.getByRole("button", { name: "sinto muita falta do meu pai" }));
+    await user.click(screen.getByRole("button", { name: "I miss my father so much" }));
 
-    expect(questionBox().value).toBe("sinto muita falta do meu pai");
-    expect(sentQuestion(0)).toEqual({ question: "sinto muita falta do meu pai" });
+    expect(questionBox().value).toBe("I miss my father so much");
+    expect(sentQuestion(0)).toEqual({ question: "I miss my father so much" });
+  });
+
+  test("keeps keyboard focus on the form and offers the examples again after a failure", async () => {
+    fetchMock.mockRejectedValue(new TypeError("offline"));
+    const user = userEvent.setup();
+    render(<Site initialLanguage="en" />);
+
+    screen.getByRole("button", { name: "I miss my father so much" }).focus();
+    await user.keyboard("{Enter}");
+
+    await screen.findByText(/Could not reach the site/);
+    expect(document.activeElement).toBe(questionBox());
+    expect(screen.getByRole("list", { name: "Examples" })).toBeTruthy();
+  });
+
+  test("keeps the question next to its answer and starts over with an empty box", async () => {
+    fetchMock.mockResolvedValue(found());
+
+    const user = await ask("I worry");
+
+    await screen.findByText(VERSE.text);
+    expect(screen.getByText("I worry")).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Ask something else" }));
+    expect(screen.queryByText(VERSE.text)).toBeNull();
+    expect(questionBox().value).toBe("");
+    expect(document.activeElement).toBe(questionBox());
+  });
+
+  test("copies a verse with its reference, without the AI's words", async () => {
+    fetchMock.mockResolvedValue(found());
+    const user = await ask("I worry");
+
+    await user.click(await screen.findByRole("button", { name: "Copy verse" }));
+
+    expect(await navigator.clipboard.readText()).toBe(`${VERSE.text} (${VERSE.reference}, ${VERSE.translation})`);
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
+  });
+
+  test("says so when the browser does not let it copy", async () => {
+    fetchMock.mockResolvedValue(found());
+    const user = await ask("I worry");
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new DOMException("denied", "NotAllowedError"));
+
+    await user.click(await screen.findByRole("button", { name: "Copy verse" }));
+
+    expect(await screen.findByRole("button", { name: "Could not copy" })).toBeTruthy();
   });
 });
 
-describe("VerseFinder when something goes wrong", () => {
+describe("Searching when something goes wrong", () => {
   test("says the site is unreachable when the request fails", async () => {
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
 
@@ -200,14 +247,17 @@ describe("VerseFinder when something goes wrong", () => {
     expect(signal.aborted).toBe(false);
   });
 
-  test("shows the error the server sent, without helplines for ordinary questions", async () => {
-    fetchMock.mockResolvedValue(
-      replyWith({ success: false, data: null, error: "Too many searches. Wait 30 seconds." }, 429),
-    );
+  test.each([
+    ["45", "Too many searches for now. Wait a minute and try again."],
+    ["7200", "Today's searches are used up. Try again in 2 hours."],
+    ["", "Too many searches for now. Wait a minute and try again."],
+  ])("says how long to wait after too many searches: %s", async (wait, message) => {
+    const body = { success: false, data: null, error: "limited" };
+    fetchMock.mockResolvedValue(replyWith(body, 429, { "Retry-After": wait }));
 
     await ask("I feel alone");
 
-    expect(await screen.findByText("Too many searches. Wait 30 seconds.")).toBeTruthy();
+    expect(await screen.findByText(message)).toBeTruthy();
     expect(screen.queryByText(/help from a person/)).toBeNull();
   });
 
@@ -226,7 +276,7 @@ describe("VerseFinder when something goes wrong", () => {
 
     await ask(question);
 
-    await screen.findByText(/Could not reach|not working|Unavailable/);
+    await screen.findByText(/Could not reach|not working/);
     expect(screen.getByRole("heading", { name: title })).toBeTruthy();
   });
 });
@@ -238,7 +288,7 @@ describe("Answer view", () => {
     await ask("asdf qwerty");
 
     expect(await screen.findByText(/would rather say so than stretch one/)).toBeTruthy();
-    expect(screen.queryByText(/White is the Bible/)).toBeNull();
+    expect(screen.queryByText("AI note")).toBeNull();
   });
 
   test("explains when the AI declined", async () => {
@@ -296,12 +346,80 @@ describe("useVerseSearch", () => {
     await act(() => result.current.search("second question"));
 
     expect(fetchMock.mock.calls[0]![1]!.signal!.aborted).toBe(true);
-    expect(result.current.state).toEqual({ phase: "answered", answer: answer() });
+    expect(result.current.state).toEqual({ phase: "answered", question: "second question", answer: answer() });
 
     await act(async () => {
       answerFirst(replyWith({ success: false, data: null, error: "stale" }));
       await first;
     });
-    expect(result.current.state).toEqual({ phase: "answered", answer: answer() });
+    expect(result.current.state).toEqual({ phase: "answered", question: "second question", answer: answer() });
+  });
+});
+
+describe("Language and theme", () => {
+  afterEach(() => {
+    document.documentElement.removeAttribute("data-theme");
+    document.cookie = "language=; Max-Age=0; Path=/";
+    document.cookie = "theme=; Max-Age=0; Path=/";
+  });
+
+  test("opens in Portuguese when asked to, with examples in Portuguese", () => {
+    render(<Site initialLanguage="pt" />);
+
+    expect(screen.getByRole("heading", { name: "Pelo que você está passando?" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sinto muita falta do meu pai" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Português" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  test("changes the whole page at once and remembers the choice", async () => {
+    const user = userEvent.setup();
+    render(<Site initialLanguage="en" />);
+    await user.type(questionBox(), "half a thought");
+
+    await user.click(screen.getByRole("button", { name: "Português" }));
+
+    expect(screen.getByRole("button", { name: "Encontrar versículos" })).toBeTruthy();
+    expect(questionBox().value).toBe("half a thought");
+    expect(document.documentElement.lang).toBe("pt");
+    expect(document.cookie).toContain("language=pt");
+  });
+
+  test("translates an error that is already on the screen", async () => {
+    fetchMock.mockRejectedValue(new TypeError("offline"));
+    const user = await ask("I feel alone");
+    await screen.findByText(/Could not reach the site/);
+
+    await user.click(screen.getByRole("button", { name: "Português" }));
+
+    expect(screen.getByText(/Não foi possível falar com o site/)).toBeTruthy();
+  });
+
+  test("keeps the answer when the language changes, since it follows the question", async () => {
+    fetchMock.mockResolvedValue(found());
+    const user = await ask("I worry");
+    await screen.findByText(VERSE.text);
+
+    await user.click(screen.getByRole("button", { name: "Português" }));
+
+    expect(screen.getByText(VERSE.text).closest("[lang]")!.getAttribute("lang")).toBe("en");
+    expect(screen.getByText("Nota da IA")).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([
+    [true, "light", "dark"],
+    [false, "dark", "light"],
+  ])("switches away from the system theme and back (dark system: %s)", async (matches, first, second) => {
+    vi.stubGlobal("matchMedia", () => ({ matches }));
+    const user = userEvent.setup();
+    render(<Site initialLanguage="en" />);
+    const toggle = screen.getByRole("button", { name: "Switch between light and dark" });
+
+    await user.click(toggle);
+    expect(document.documentElement.dataset.theme).toBe(first);
+    expect(document.cookie).toContain(`theme=${first}`);
+
+    await user.click(toggle);
+    expect(document.documentElement.dataset.theme).toBe(second);
   });
 });

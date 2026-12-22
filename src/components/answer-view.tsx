@@ -1,48 +1,64 @@
 import type { Answer } from "../lib/find-verses";
+import type { SiteText } from "../lib/site-text";
 import type { ShownVerse } from "../lib/verify";
+import { CopyButton } from "./copy-button";
 import { Helplines } from "./helplines";
 
-const EMPTY_MESSAGES = {
-  none: "No verse we found truly fits what you wrote, and we would rather say so than stretch one. Try describing how you feel or what is happening in other words.",
-  declined: "The AI that chooses the verses declined to answer this one. Try writing it in another way.",
-};
+interface AnswerViewProps {
+  question: string;
+  answer: Answer;
+  text: SiteText;
+  onAskAgain: () => void;
+}
 
-export function AnswerView({ answer }: { answer: Answer }) {
+export function AnswerView({ question, answer, text, onAskAgain }: AnswerViewProps) {
   const { status, language, verses, showHelplines } = answer;
   return (
     <>
+      <h1 className="visually-hidden">
+        {status === "found" ? text.verses(verses.length) : text.answerLabel}
+      </h1>
+      <div className="asked">
+        <p>{question}</p>
+        <button type="button" onClick={onAskAgain}>
+          {text.askAgain}
+        </button>
+      </div>
       {showHelplines && <Helplines language={language} />}
       {status === "found" ? (
-        <>
-          <h2>{verses.length === 1 ? "A verse for this" : "Verses for this"}</h2>
-          <p className="legend">
-            <span className="key key-verse">White is the Bible, word for word.</span>
-            <span className="key key-explanation">Sand is why it may fit, written by AI.</span>
-          </p>
-          <ol className="verses" lang={language}>
-            {verses.map((verse) => (
-              <VerseCard key={verse.id} verse={verse} />
-            ))}
-          </ol>
-        </>
+        <ol className="verses">
+          {verses.map((verse) => (
+            <VerseItem key={verse.id} verse={verse} language={language} text={text} />
+          ))}
+        </ol>
       ) : (
-        <p className="status">{EMPTY_MESSAGES[status]}</p>
+        <p className="no-verse">{status === "none" ? text.noVerse : text.declined}</p>
       )}
     </>
   );
 }
 
-function VerseCard({ verse }: { verse: ShownVerse }) {
+interface VerseItemProps {
+  verse: ShownVerse;
+  language: string;
+  text: SiteText;
+}
+
+function VerseItem({ verse, language, text }: VerseItemProps) {
   return (
     <li className="verse">
-      <figure>
+      <figure lang={language}>
         <blockquote>{verse.text}</blockquote>
         <figcaption>
           <cite>{verse.reference}</cite>
           <span>{verse.translation}</span>
         </figcaption>
       </figure>
-      <p className="explanation">{verse.explanation}</p>
+      <div className="note">
+        <p className="note-label">{text.aiNote}</p>
+        <p lang={language}>{verse.explanation}</p>
+      </div>
+      <CopyButton content={`${verse.text} (${verse.reference}, ${verse.translation})`} text={text} />
     </li>
   );
 }

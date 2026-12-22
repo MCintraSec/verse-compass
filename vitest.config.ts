@@ -13,6 +13,7 @@ export default defineConfig({
         // It is exercised by `npm run build`, the Docker checks and `npm run eval` instead.
         "src/app/**",
         "src/server/service.ts",
+        "src/server/read-preferences.ts",
         // Has a test, but it only runs where the model was downloaded, so not in CI.
         "src/lib/embeddings.ts",
         "evals/run.ts",
