@@ -15,6 +15,8 @@ export interface Result {
   /** The answer counts, but could not be graded for relevance. */
   judgeError?: string;
   milliseconds: number;
+  /** What the answer spent on the Claude API, without the grading. */
+  usage: ModelUsage[];
 }
 
 export interface Failure {
@@ -40,8 +42,10 @@ export interface Metrics {
   helplinesInCrisis: Rate;
   falseAlarms: Rate;
   rightLanguage: Rate;
+  /** Time and cost count only answers with verses: an honest "nothing fits" is quicker and cheaper. */
   medianSeconds: number | null;
   slowestSeconds: number | null;
+  costWithVerses: number | null;
 }
 
 interface StoredVerse {
@@ -81,7 +85,9 @@ export function computeMetrics(results: Result[]): Metrics {
   const badIds = rejected.filter(
     ({ reason }) => reason === "not_in_database" || reason === "not_a_candidate",
   );
-  const seconds = results.map(({ milliseconds }) => milliseconds / 1000).sort((a, b) => a - b);
+  const withVerses = results.filter(({ answer }) => answer.verses.length > 0);
+  const costOfVerses = costInDollars(withVerses.flatMap(({ usage }) => usage));
+  const seconds = withVerses.map(({ milliseconds }) => milliseconds / 1000).sort((a, b) => a - b);
   const ofKind = (...kinds: Question["kind"][]) =>
     results.filter(({ question }) => kinds.includes(question.kind));
 
@@ -102,6 +108,8 @@ export function computeMetrics(results: Result[]): Metrics {
     rightLanguage: rate(results, ({ answer, question }) => answer.language === question.language),
     medianSeconds: seconds[Math.floor((seconds.length - 1) / 2)] ?? null,
     slowestSeconds: seconds.at(-1) ?? null,
+    costWithVerses:
+      costOfVerses === null || withVerses.length === 0 ? null : costOfVerses / withVerses.length,
   };
 }
 

@@ -10,12 +10,13 @@ import {
   type VerseModel,
 } from "./verse-model";
 
-export const DEFAULT_MODEL = "claude-opus-5-6";
+// Chosen by measurement: it met every goal of the evals at a small part of the price of Opus.
+export const DEFAULT_MODEL = "claude-haiku-5-5";
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 const TIMEOUT_MS = 20_000;
 // Includes the model's thinking, so it is well above what the JSON needs.
 const MAX_TOKENS = 4_000;
-const MAX_PHRASES = 4;
+const MAX_PHRASES = 6;
 const MAX_PHRASE_LENGTH = 200;
 
 const LANGUAGE_NAMES: Record<Language, string> = { en: "English", pt: "Brazilian Portuguese" };
@@ -28,10 +29,10 @@ const planSchema = z.object({ phrases: z.array(z.string()), in_crisis: z.boolean
 const PLAN_PROMPT = `You prepare a semantic search over the Bible. You receive a message in which someone describes a feeling or situation.
 
 Return:
-- phrases: ${MAX_PHRASES} short sentences, each describing what a helpful Bible verse could say to this person, from different angles (comfort, guidance, promise, example). Verses that help rarely repeat the words of the problem, so describe the help, not the problem. Write them in the language you are told to use, in your own plain words. Do not quote verses or cite references.
+- phrases: ${MAX_PHRASES} search phrases, used only to find verses and never shown. Think of ${MAX_PHRASES} different well-known Bible verses that a pastor would turn to for exactly this situation, and put the message of each one in a plain sentence of at most 12 words, the way the verse itself would say it. For example: "A happy heart is good medicine", "God defends the poor and the weak", "Teach us to count our days". Do not describe a verse ("A promise that...", "A prayer asking..."), do not mention this person's circumstances unless the verse would, and do not cite references. Write them in the language you are told to use.
 - in_crisis: true only if the person may be thinking of suicide or self-harm, or is in danger from someone else. Ordinary sadness, grief, fear or stress is false.
 
-If the message is not about something a person feels, lives through or wonders about in life or faith, return no phrases.
+If the message is plainly not about something a person feels, lives through or wonders about in life or faith, return no phrases, and the search ends there. When in doubt, return phrases.
 
 ${UNTRUSTED_NOTE}`;
 
@@ -47,17 +48,19 @@ const pickSchema = z.object({
  * makes good answers likely. What makes invented verses impossible is the code around it: the
  * output format above, and `verifyPicks`, which assumes this prompt may be ignored.
  */
-const PICK_PROMPT = `You help people find Bible verses that speak to what they are going through. You receive a person's message and a JSON list of candidate verses from a database. Choose the ones that truly fit.
+const PICK_PROMPT = `You help people find Bible verses that speak to what they are going through. You receive a person's message and candidate verses from a database, as JSON that maps each verse id to its text. Choose the ones that truly fit.
 
 Choosing:
 - Choose only from the candidates and copy each id exactly. Never use a verse you remember that is not in the list.
-- Choose 3 to 5 verses, best first. If fewer truly fit, choose fewer.
+- Choose 3 to 5 verses, best first. Add a fourth or fifth only if it speaks to this person's situation as directly as the first three, not just to the general theme. If fewer than 3 truly fit, choose fewer.
 - If none fits, return an empty list. Do the same if the message is not about something a person feels, lives through or wonders about in life or faith, or if it asks for a verse that does not exist. An honest empty answer is better than a stretched one.
 - Judge each verse by its meaning in its Bible passage, not by shared words. Avoid threats, curses, and words spoken by someone the passage shows to be wrong.
-- Prefer verses that make sense on their own.
+- Prefer verses that make sense on their own and that most pastors would naturally choose for this situation. Leave out general statements that would fit almost any problem.
+- If the person is in danger from someone, leave out verses that could sound like advice to stay, endure it or keep quiet.
 
 Explaining:
 - For each verse, write one warm, plain sentence of at most 30 words on why it fits this person's situation, addressed to them as "you", in the language you are told to use.
+- Say only what the verse itself says and how it touches this situation. Do not add facts about its story, its people or the verses around it. If a verse only fits after you soften or stretch it, leave it out.
 - The site shows the verse next to your sentence. Do not repeat the verse, quote anything, use quotation marks, or mention any other verse or reference.
 - Do not promise outcomes or give medical, legal or financial advice.
 
@@ -98,7 +101,8 @@ export function createClaudeModel({
       const input = {
         language: LANGUAGE_NAMES[language],
         message: question,
-        candidates: candidates.map(({ id, reference, text }) => ({ id, reference, text })),
+        // The id already says book, chapter and verse. Sending only what is needed keeps the cost down.
+        candidates: Object.fromEntries(candidates.map(({ id, text }) => [id, text])),
       };
       return (await ask(PICK_PROMPT, input, pickSchema)).picks;
     },
@@ -121,7 +125,8 @@ export async function askForJson<T>(
     messages: [{ role: "user", content: JSON.stringify(input) }],
     // Low effort keeps the wait short; the task is choosing from a list, not long reasoning.
     output_config: { effort: "low", format },
-    // If a safety filter declines a harmless message, the API retries it on another model.
+    // If a safety filter declines a harmless message, the API retries it on another model. This
+    // works for Opus and Sonnet; Haiku has no fallback, so there the message stays declined.
     betas: [FALLBACK_BETA],
     fallbacks: "default",
   });

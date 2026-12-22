@@ -41,6 +41,14 @@ export async function findVerses(
     phrases: [],
     inCrisis: true,
   });
+  const showHelplines = inCrisis || findCrisisSigns(question) !== null;
+  // Nothing to look for, so the second and more expensive call is skipped. Never in a crisis.
+  if (phrases.length === 0 && !showHelplines) {
+    return {
+      answer: { status: "none", language, verses: [], showHelplines },
+      trace: { phrases, candidates: [], picks: [], rejected: [] },
+    };
+  }
   const { candidates } = await searchVerses(db, embedder, question, { phrases, language });
   const picks = await unlessDeclined(model.pick(question, language, candidates), null);
 
@@ -50,12 +58,7 @@ export async function findVerses(
 
   const status = picks === null ? "declined" : verses.length > 0 ? "found" : "none";
   return {
-    answer: {
-      status,
-      language,
-      verses,
-      showHelplines: inCrisis || findCrisisSigns(question) !== null,
-    },
+    answer: { status, language, verses, showHelplines },
     trace: { phrases, candidates, picks: picks ?? [], rejected },
   };
 }

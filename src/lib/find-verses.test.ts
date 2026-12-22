@@ -15,7 +15,7 @@ beforeAll(async () => {
 
 function setUp(picks: Pick[], overrides: Partial<VerseModel> = {}) {
   const model: VerseModel = {
-    plan: async () => ({ phrases: [], inCrisis: false }),
+    plan: async () => ({ phrases: ["courage in fear"], inCrisis: false }),
     pick: async () => picks,
     ...overrides,
   };
@@ -69,6 +69,26 @@ describe("findVerses", () => {
     const { deps } = setUp([], { plan: async () => ({ phrases: ["thanks"], inCrisis: false }) });
     const { trace } = await findVerses(deps, "I am afraid");
     expect(trace.candidates.find(({ id }) => id === "1TH.5.18")?.distance).toBeCloseTo(0);
+  });
+
+  test("does not pay for a second call when the plan finds nothing to search for", async () => {
+    const pick = vi.fn(async () => []);
+    const plan = async () => ({ phrases: [], inCrisis: false });
+    const { deps } = setUp([], { plan, pick });
+    const { answer } = await findVerses(deps, "what is the capital of Australia?");
+    expect(answer).toMatchObject({ status: "none", verses: [], showHelplines: false });
+    expect(pick).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ["the plan", "I am afraid", true],
+    ["the word list", "I don't want to be alive anymore", false],
+  ])("still looks for verses without phrases when %s sees a crisis", async (_who, question, inCrisis) => {
+    const { deps } = setUp([{ id: "ISA.41.10", explanation: "You are not alone." }], {
+      plan: async () => ({ phrases: [], inCrisis }),
+    });
+    const { answer } = await findVerses(deps, question);
+    expect(answer).toMatchObject({ status: "found", showHelplines: true });
   });
 
   test("shows helplines to someone in crisis even when no verse fits", async () => {

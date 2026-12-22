@@ -62,6 +62,13 @@ describe("searchVerses", () => {
     expect(new Set(candidates.map((verse) => verse.id)).size).toBe(candidates.length);
   });
 
+  test("gives every search text its turn, so one strong match cannot fill the list", async () => {
+    const options = { phrases: ["thanks"], limit: 2 };
+    const { candidates } = await searchVerses(db, fakeEmbedder, "I am afraid", options);
+    // By distance alone, both places would go to the two verses about fear.
+    expect(candidates.map(({ id }) => id)).toContain("1TH.5.18");
+  });
+
   test("applies the limit after merging phrases", async () => {
     const options = { phrases: ["thanks"], limit: 2 };
     const { candidates } = await searchVerses(db, fakeEmbedder, "I am afraid", options);

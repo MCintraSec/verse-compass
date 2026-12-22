@@ -56,11 +56,10 @@ describe("createClaudeModel", () => {
     await model.pick("I'm afraid", "en", [candidate]);
 
     const { body, headers } = requests[0]!;
-    const { id, reference, text } = candidate;
     expect(JSON.parse(body.messages[0].content)).toEqual({
       language: "English",
       message: "I'm afraid",
-      candidates: [{ id, reference, text }],
+      candidates: { [candidate.id]: candidate.text },
     });
     const item = body.output_config.format.schema.properties.picks.items;
     expect(Object.keys(item.properties)).toEqual(["id", "explanation"]);
@@ -76,10 +75,10 @@ describe("createClaudeModel", () => {
   });
 
   test("cleans and limits the search phrases", async () => {
-    const phrases = [" God provides ", "", "x".repeat(900), "c", "d", "e"];
+    const phrases = [" God provides ", "", "x".repeat(900), "c", "d", "e", "f", "g"];
     const { model } = setUp({ content: [json({ phrases, in_crisis: true })] });
     expect(await model.plan("I'm afraid", "en")).toEqual({
-      phrases: ["God provides", "x".repeat(200), "c", "d"],
+      phrases: ["God provides", "x".repeat(200), "c", "d", "e", "f"],
       inCrisis: true,
     });
   });

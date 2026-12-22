@@ -3,8 +3,9 @@ import type { Embedder } from "./embeddings";
 import { detectLanguage, type Language, LANGUAGES } from "./language";
 import { MAX_QUESTION_LENGTH } from "./limits";
 
-// Going from 20 to 40 found a fitting verse for 17 of 18 test questions instead of 14.
-const DEFAULT_LIMIT = 40;
+// Every candidate is paid for in the request to Claude. See "Choosing the embedding model" in
+// the README for what 20, 30 and 40 find.
+const DEFAULT_LIMIT = 30;
 const MAX_LIMIT = 100;
 
 export interface Candidate {
@@ -67,14 +68,21 @@ export async function searchVerses(
   return { language: chosen, candidates: nearestToAny(db, vectors, chosen, limit) };
 }
 
-/** Ranks each verse by its best match. One strong match beats several lukewarm ones. */
+/**
+ * Takes the best verse of each search text in turn, then the second best of each, and so on.
+ * Sorting all of them by distance would let one text with many close matches fill the list.
+ */
 function nearestToAny(db: Db, vectors: Float32Array[], language: Language, limit: number): Candidate[] {
-  const hits = vectors
-    .flatMap((vector) => nearest(db, vector, language, limit))
-    .sort((a, b) => a.distance - b.distance);
+  const lists = vectors.map((vector) => nearest(db, vector, language, limit));
+  const inTurns = Array.from({ length: limit }, (_, rank) =>
+    lists.flatMap((list) => list[rank] ?? []),
+  ).flat();
+
   const bestById = new Map<string, Candidate>();
-  for (const hit of hits) {
-    if (!bestById.has(hit.id)) bestById.set(hit.id, hit);
+  for (const hit of inTurns) {
+    const known = bestById.get(hit.id);
+    // Setting a key again keeps its place in the Map, so only the distance changes.
+    if (!known || hit.distance < known.distance) bestById.set(hit.id, hit);
   }
   return [...bestById.values()].slice(0, limit);
 }

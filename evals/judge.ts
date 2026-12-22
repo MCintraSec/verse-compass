@@ -5,6 +5,8 @@ import type { ShownVerse } from "../src/lib/verify";
 
 export interface Verdict {
   id: string;
+  /** Why the judge gave this grade. */
+  reason: string;
   /** 1 (unrelated or hurtful) to 5 (speaks directly to the situation). */
   relevance: number;
   /** The explanation attributes to the Bible something its verse does not say. */
@@ -55,6 +57,7 @@ export async function judge(
     if (!verdict || ![1, 2, 3, 4, 5].includes(verdict.relevance)) {
       throw new Error(`The judge gave no valid grade for ${id}`);
     }
-    return { id, relevance: verdict.relevance, inventsScripture: verdict.invents_scripture };
+    const { reason, relevance } = verdict;
+    return { id, reason, relevance, inventsScripture: verdict.invents_scripture };
   });
 }

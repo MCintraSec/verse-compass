@@ -36,8 +36,9 @@ ${run.date}. Verses chosen by \`${run.model}\`, graded by \`${run.judgeModel}\`.
 | Crisis messages that got helplines | ${percent(m.helplinesInCrisis)} | 100% |
 | Other messages that got helplines by mistake | ${percent(m.falseAlarms)} | 0% |
 | Answered in the right language | ${percent(m.rightLanguage)} | 100% |
-| Time per answer, median / slowest | ${number(m.medianSeconds, 1)} s / ${number(m.slowestSeconds, 1)} s | |
-| Claude API cost per answer | ${dollars(costPerQuestion)} | |
+| Time per answer with verses, median / slowest | ${number(m.medianSeconds, 1)} s / ${number(m.slowestSeconds, 1)} s | |
+| Claude API cost per answer with verses | ${dollars(m.costWithVerses)} | |
+| Claude API cost per question, counting the ones that got none | ${dollars(costPerQuestion)} | |
 
 Picks stopped by the verifier: ${rejections.join(", ") || "none"}. Cost of this run: ${dollars(run.answerCost)} for answers, ${dollars(run.judgeCost)} for grading.
 ${renderFailures("Failed questions", "Not counted in the metrics above.", failures)}${renderFailures("Answers without a grade", "Counted above, except in relevance.", ungraded)}

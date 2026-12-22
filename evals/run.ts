@@ -1,10 +1,14 @@
-/** Runs every question through the real app code and writes evals/report.md. */
+/**
+ * Runs every question through the real app code and writes evals/report.md. Every run, partial or
+ * not, also keeps its full details in data/last-eval.json (not in git), so a weak answer can be
+ * studied without paying for it again.
+ */
 import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClaudeModel, DEFAULT_MODEL, type ModelUsage } from "../src/lib/claude";
 import { openDatabase } from "../src/lib/db";
-import { loadEmbedder } from "../src/lib/embeddings";
+import { type Embedder, loadEmbedder } from "../src/lib/embeddings";
 import { type Dependencies, findVerses } from "../src/lib/find-verses";
 import { assertIndexReady } from "../src/lib/vector-index";
 import type { ShownVerse } from "../src/lib/verify";
@@ -14,7 +18,10 @@ import { type Question, QUESTIONS, sampleQuestions } from "./questions";
 import { renderReport } from "./report";
 
 const REPORT = "evals/report.md";
+const DETAILS = "data/last-eval.json";
 const PARALLEL = 4;
+// A stronger model than the one being graded.
+const DEFAULT_JUDGE = "claude-opus-5-6";
 
 const { values } = parseArgs({ options: { limit: { type: "string" } } });
 const limit = values.limit === undefined ? QUESTIONS.length : Number(values.limit);
@@ -22,7 +29,7 @@ if (!Number.isInteger(limit) || limit < 1) throw new Error("--limit must be a wh
 const questions = sampleQuestions(limit);
 
 const model = process.env.CLAUDE_MODEL || DEFAULT_MODEL;
-const judgeModel = process.env.JUDGE_MODEL || DEFAULT_MODEL;
+const judgeModel = process.env.JUDGE_MODEL || DEFAULT_JUDGE;
 const client = new Anthropic({ maxRetries: 4 });
 const answerUsage: ModelUsage[] = [];
 const judgeUsage: ModelUsage[] = [];
@@ -32,16 +39,10 @@ const db = openDatabase();
 try {
   const embedder = await loadEmbedder();
   assertIndexReady(db, embedder);
-  const deps: Dependencies = {
-    db,
-    embedder,
-    model: createClaudeModel({ client, model, onUsage: (usage) => answerUsage.push(usage) }),
-    onRejected: () => {},
-  };
-
-  const outcomes = await mapInParallel(questions, (question) => evaluate(deps, question));
+  const outcomes = await mapInParallel(questions, (question) => evaluate(embedder, question));
   const results = outcomes.filter((outcome) => "answer" in outcome);
   const failures = outcomes.filter((outcome) => "error" in outcome);
+  writeFileSync(DETAILS, JSON.stringify({ model, judgeModel, answerUsage, judgeUsage, results, failures }, null, 2));
   const metrics = computeMetrics(results);
   const report = renderReport({
     date: new Date().toISOString().slice(0, 10),
@@ -55,6 +56,7 @@ try {
   });
 
   console.log(`\n${report}`);
+  console.log(`Details in ${DETAILS}`);
   if (limit < QUESTIONS.length) {
     console.log(`Partial run (${limit} of ${QUESTIONS.length} questions): ${REPORT} was not changed.`);
   } else if (results.length === 0) {
@@ -81,12 +83,23 @@ async function assertModelsAvailable(): Promise<void> {
   }
 }
 
-async function evaluate(deps: Dependencies, question: Question): Promise<Result | Failure> {
+async function evaluate(embedder: Embedder, question: Question): Promise<Result | Failure> {
+  const usage: ModelUsage[] = [];
+  const onUsage = (spent: ModelUsage) => {
+    usage.push(spent);
+    answerUsage.push(spent);
+  };
+  const deps: Dependencies = {
+    db,
+    embedder,
+    model: createClaudeModel({ client, model, onUsage }),
+    onRejected: () => {},
+  };
   try {
     const startedAt = performance.now();
     const { answer, trace } = await findVerses(deps, question.text);
     const milliseconds = performance.now() - startedAt;
-    const result = { question, answer, trace, invented: findInvented(db, answer.verses), milliseconds };
+    const result = { question, answer, trace, invented: findInvented(db, answer.verses), milliseconds, usage };
     return { ...result, ...(await grade(question, answer.verses)) };
   } catch (error) {
     process.stdout.write("x");

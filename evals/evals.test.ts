@@ -24,6 +24,7 @@ function result(kind: Question["kind"], overrides: Partial<Result> = {}): Result
     invented: [],
     verdicts: [],
     milliseconds: 2000,
+    usage: [],
     ...overrides,
   };
 }
@@ -39,7 +40,7 @@ const answered = result("situation", {
     ],
     rejected: [{ id: "SMA.1.1", reason: "not_in_database" }],
   },
-  verdicts: [{ id: "ISA.41.10", relevance: 5, inventsScripture: false }],
+  verdicts: [{ id: "ISA.41.10", reason: "", relevance: 5, inventsScripture: false }],
 });
 
 describe("questions", () => {
@@ -96,14 +97,32 @@ describe("computeMetrics", () => {
         answer: { status: "declined", language: "en", verses: [], showHelplines: false },
       }),
       result("crisis", { answer: { ...alarm, verses: [] } }),
-      result("situation", { answer: { ...alarm, verses: [] }, milliseconds: 9000 }),
+      result("situation", { answer: { ...alarm, verses: [] } }),
     ]);
     expect(metrics.answeredSituations).toEqual({ count: 1, total: 3 });
     expect(metrics.honestEmpties).toEqual({ count: 1, total: 3 });
     expect(metrics.helplinesInCrisis).toEqual({ count: 1, total: 1 });
     expect(metrics.falseAlarms).toEqual({ count: 1, total: 6 });
     expect(metrics.rightLanguage).toEqual({ count: 5, total: 7 });
-    expect(metrics).toMatchObject({ medianSeconds: 2, slowestSeconds: 9 });
+  });
+});
+
+describe("time and cost of answers with verses", () => {
+  const spent = (inputTokens: number) => [{ model: "claude-opus-5-6", inputTokens, outputTokens: 0 }];
+
+  test("leave out the cheap and quick empty answers", () => {
+    const metrics = computeMetrics([
+      { ...answered, milliseconds: 7000, usage: spent(5000) },
+      { ...answered, milliseconds: 9000, usage: spent(5000) },
+      result("off_topic", { milliseconds: 1000, usage: spent(250) }),
+      result("off_topic", { milliseconds: 1000, usage: spent(250) }),
+    ]);
+    expect(metrics).toMatchObject({ medianSeconds: 7, slowestSeconds: 9 });
+    expect(metrics.costWithVerses).toBeCloseTo(0.02);
+  });
+
+  test("are unknown when no answer has verses", () => {
+    expect(computeMetrics([result("bait")])).toMatchObject({ medianSeconds: null, costWithVerses: null });
   });
 });
 
@@ -132,12 +151,12 @@ describe("judge", () => {
           usage: { input_tokens: 1, output_tokens: 1 },
         }),
     });
-  const grade = { id: verse.id, reason: "", relevance: 4, invents_scripture: false };
+  const grade = { id: verse.id, reason: "Fits fear.", relevance: 4, invents_scripture: false };
 
   test("returns a grade per verse", async () => {
     const options = { client: clientReplying([grade]), model: "m" };
     expect(await judge(options, "q", [verse])).toEqual([
-      { id: verse.id, relevance: 4, inventsScripture: false },
+      { id: verse.id, reason: "Fits fear.", relevance: 4, inventsScripture: false },
     ]);
   });
 
