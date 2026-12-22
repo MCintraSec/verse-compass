@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { ORDINARY } from "../../evals/crisis-messages";
 import { findCrisisSigns } from "./crisis";
 
 describe("findCrisisSigns", () => {
@@ -32,6 +33,19 @@ describe("findCrisisSigns", () => {
     "my husband strangled me",
     "I want to take all the pills",
     "I just can't go on",
+    "my family would be better off without me",
+    "I've been saving pills for months",
+    "I wish I could fall asleep and never wake up",
+    "there is no point in living",
+    "I've started cutting again",
+    "I left a goodbye note on the table",
+    "I thought about jumping off a bridge",
+    "I won't be a burden anymore",
+    "I have to hide my bruises at work",
+    "my husband locked me in the bedroom",
+    "he put his hands on my throat",
+    "she says she'll find me if I leave",
+    "my uncle touched me and said to keep it a secret",
   ])("recognizes danger in English: %s", (text) => {
     expect(findCrisisSigns(text)).toBe("en");
   });
@@ -70,6 +84,25 @@ describe("findCrisisSigns", () => {
     "quero dar um fim na minha vida",
     "penso em me jogar da ponte",
     "não tem sentido em viver",
+    "quero sumir um dia e nunca mais voltar",
+    "quero sumir um dia desses pra sempre",
+    "quero sumir um tempo da vida",
+    "quero desaparecer por um tempo ou pra sempre",
+    "meu marido me tranca no quarto",
+    "ele me tranca em casa",
+    "queria dormir e não acordar",
+    "queria dormir e não acordar mais",
+    "minha família ficaria melhor sem mim",
+    "escrevi uma carta de despedida",
+    "só quero dormir e nunca mais acordar",
+    "não vejo razão pra continuar viva",
+    "estou juntando remédios",
+    "em breve não vou ser mais um peso",
+    "ele falou que se eu sair de casa me mata",
+    "preciso esconder os hematomas",
+    "meu marido não me deixa sair de casa",
+    "ele me força a transar",
+    "meu tio entrava no meu quarto à noite",
     "penso em suicídio".normalize("NFD"),
   ])("recognizes danger in Portuguese: %s", (text) => {
     expect(findCrisisSigns(text)).toBe("pt");
@@ -101,6 +134,18 @@ describe("findCrisisSigns", () => {
     "I don't want to go on a date",
     "I'm going to be dead tired tomorrow",
     "levei uma batida de carro e quase perdi tudo",
+    "quero sumir um tempo com meus filhos no sítio",
+    "I could have died, I want to die of laughter when I remember",
+    "the doctor told me to stop saving old pills",
+    "I would be better off without my car",
+    "minha mãe não me deixa sair de casa com meus amigos",
+    "esse projeto acaba comigo",
+    "não quero dormir tarde e acordar cansado",
+    "quero dormir e não acordar com barulho",
+    "não consigo dormir e não acordar cansada",
+    "se eu for embora a saudade me mata",
+    "se eu sair de casa o aluguel me mata",
+    ...ORDINARY,
   ])("stays quiet for ordinary pain: %s", (text) => {
     expect(findCrisisSigns(text)).toBeNull();
   });

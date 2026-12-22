@@ -22,7 +22,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "eval": "tsx --env-file-if-exists=.env.local evals/run.ts"
+    "eval": "tsx --env-file-if-exists=.env.local evals/run.ts",
+    "eval:crisis": "tsx --env-file-if-exists=.env.local evals/crisis.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
