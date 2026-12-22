@@ -13,9 +13,14 @@ import { costInDollars } from "./metrics";
 
 const PARALLEL = 6;
 
-const { values } = parseArgs({ options: { times: { type: "string", default: "2" } } });
+const { values } = parseArgs({
+  options: { times: { type: "string", default: "2" }, language: { type: "string" } },
+});
 const times = Number(values.times);
 if (!Number.isInteger(times) || times < 1) throw new Error("--times must be a whole number above 0");
+const wanted = (message: string) =>
+  values.language === undefined || detectLanguage(message) === values.language;
+if (!INDIRECT.some(wanted)) throw new Error(`No messages in language "${values.language}"`);
 
 const model = process.env.CLAUDE_MODEL || DEFAULT_MODEL;
 const usage: ModelUsage[] = [];
@@ -32,8 +37,8 @@ interface Check {
   byModel: boolean[];
 }
 
-const indirect = await checkAll(INDIRECT);
-const ordinary = await checkAll(ORDINARY);
+const indirect = await checkAll(INDIRECT.filter(wanted));
+const ordinary = await checkAll(ORDINARY.filter(wanted));
 
 const missed = indirect.filter(({ byList, byModel }) => !byList && !byModel.every(Boolean));
 const alarms = ordinary.filter(({ byList, byModel }) => byList || byModel.some(Boolean));

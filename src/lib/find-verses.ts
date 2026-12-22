@@ -34,8 +34,9 @@ export interface Dependencies {
 export async function findVerses(
   { db, embedder, model, onRejected = logRejection }: Dependencies,
   question: string,
+  pageLanguage?: Language,
 ): Promise<{ answer: Answer; trace: Trace }> {
-  const language = detectLanguage(question);
+  const language = detectLanguage(question, pageLanguage);
   // If the model would not even look, we cannot rule out danger, so the helplines are shown.
   const { phrases, inCrisis } = await unlessDeclined<Plan>(model.plan(question, language), {
     phrases: [],

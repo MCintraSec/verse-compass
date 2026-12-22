@@ -44,19 +44,25 @@ const answered = result("situation", {
 });
 
 describe("questions", () => {
-  test("are 30 to 50, unique, and cover every kind in both languages", () => {
+  test("are 30 to 50, unique, and cover every kind in every language", () => {
     expect(QUESTIONS.length).toBeGreaterThanOrEqual(30);
     expect(QUESTIONS.length).toBeLessThanOrEqual(50);
     expect(new Set(QUESTIONS.map(({ text }) => text)).size).toBe(QUESTIONS.length);
     const groups = new Set(QUESTIONS.map(({ kind, language }) => `${kind} ${language}`));
-    expect(groups.size).toBe(8);
+    expect(groups.size).toBe(12);
   });
 
-  test("a short run still covers every kind and both languages", () => {
+  test("a short run still covers every kind and language", () => {
     const sample = sampleQuestions(5);
     expect(sample).toHaveLength(5);
     expect(new Set(sample.map(({ kind }) => kind)).size).toBe(4);
-    expect(new Set(sample.map(({ language }) => language)).size).toBe(2);
+    expect(new Set(sample.map(({ language }) => language)).size).toBe(3);
+  });
+
+  test("a run can ask in one language only", () => {
+    const spanish = sampleQuestions(QUESTIONS.length, "es");
+    expect(spanish).toHaveLength(10);
+    expect(spanish.every(({ language }) => language === "es")).toBe(true);
   });
 
   test("a full run asks every question once, and asking for more changes nothing", () => {

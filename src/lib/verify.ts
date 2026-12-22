@@ -84,7 +84,7 @@ function readVerse(db: Db, id: string, translation: string) {
   return db
     .prepare<[string, string], Omit<ShownVerse, "explanation">>(
       `SELECT v.id, v.text, t.name AS translation,
-              CASE t.language WHEN 'pt' THEN b.name_pt ELSE b.name_en END
+              CASE t.language WHEN 'pt' THEN b.name_pt WHEN 'es' THEN b.name_es ELSE b.name_en END
                 || ' ' || v.chapter || ':' || v.verse AS reference
        FROM verses v
        JOIN books b ON b.code = v.book
@@ -100,10 +100,10 @@ function readVerse(db: Db, id: string, translation: string) {
  */
 function bookReferencePattern(db: Db): RegExp {
   const names = db
-    .prepare<[], string>("SELECT name_en FROM books UNION SELECT name_pt FROM books")
+    .prepare<[], string>("SELECT name_en FROM books UNION SELECT name_pt FROM books UNION SELECT name_es FROM books")
     .pluck()
     .all();
-  const books = [...names, "psalm", "salmo", "[Cc]hapter", "[Cc]apítulo", "[Vv]erse", "[Vv]ersículo"].join("|");
+  const books = [...names, "psalm", "salmo", "Cantares", "[Cc]hapter", "[Cc]apítulo", "[Vv]erse", "[Vv]ersículo"].join("|");
   return new RegExp(`(?<!\\p{L})(?:${books})s?\\s+\\d`, "u");
 }
 

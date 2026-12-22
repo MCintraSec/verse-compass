@@ -84,7 +84,7 @@ export const SITE_TEXT: Record<Language, SiteText> = {
         ["minutes", "hours"],
       ),
     sources:
-      "Every verse is copied word for word from the World English Bible or the Bíblia Portuguesa Mundial, both in the public domain. AI only chooses them and explains why they may fit.",
+      "Every verse is copied word for word from the World English Bible, the Bíblia Portuguesa Mundial or the Santa Biblia libre para el mundo, all in the public domain. AI only chooses them and explains why they may fit.",
     danger:
       "In danger, or thinking of hurting yourself? Call 988 in the United States or 188 (CVV) in Brazil.",
     dangerLink: "Find a helpline near you",
@@ -130,7 +130,7 @@ export const SITE_TEXT: Record<Language, SiteText> = {
         ["minutos", "horas"],
       ),
     sources:
-      "Cada versículo é copiado, palavra por palavra, da World English Bible ou da Bíblia Portuguesa Mundial, ambas em domínio público. A IA só escolhe e explica por que podem ajudar.",
+      "Cada versículo é copiado, palavra por palavra, da World English Bible, da Bíblia Portuguesa Mundial ou da Santa Biblia libre para el mundo, todas em domínio público. A IA só escolhe e explica por que podem ajudar.",
     danger:
       "Em perigo, ou pensando em se machucar? Ligue 188 (CVV) no Brasil ou 988 nos Estados Unidos.",
     dangerLink: "Encontre ajuda perto de você",
@@ -138,6 +138,59 @@ export const SITE_TEXT: Record<Language, SiteText> = {
       "O que você escreve é enviado ao Claude, uma IA da Anthropic, para escolher os versículos. Este site não guarda nada disso. A Anthropic normalmente guarda por 30 dias.",
     code: "Veja como funciona no GitHub",
   },
+  es: {
+    name: "Español",
+    description: "Cuenta lo que estás viviendo y encuentra versículos reales de la Biblia que hablan de eso.",
+    languageMenu: "Idioma",
+    switchTheme: "Cambiar entre claro y oscuro",
+    question: "¿Qué estás viviendo?",
+    hint: "Escríbelo como se lo contarías a un amigo.",
+    find: "Buscar versículos",
+    finding: "Buscando versículos…",
+    charactersLeft: (left) => `Quedan ${left} caracteres`,
+    examplesLabel: "Ejemplos",
+    examples: [
+      "Tengo miedo de perder mi trabajo",
+      "¿Cómo perdono a quien me hizo daño?",
+      "Extraño mucho a mi padre",
+    ],
+    searching: "Buscando en la Biblia para ti. Tarda unos segundos.",
+    answerLabel: "Respuesta",
+    verses: (count) => (count === 1 ? "Un versículo para esto" : "Versículos para esto"),
+    aiNote: "Nota de la IA",
+    copy: "Copiar versículo",
+    copied: "Copiado",
+    copyFailed: "No se pudo copiar",
+    askAgain: "Preguntar otra cosa",
+    noVerse:
+      "Ningún versículo de los que encontramos encaja de verdad con lo que escribiste, y preferimos decirlo antes que forzar uno. Prueba a contar con otras palabras cómo te sientes o qué está pasando.",
+    declined: "La IA que elige los versículos prefirió no responder a este mensaje. Prueba a escribirlo de otra manera.",
+    offline: "No se pudo conectar con el sitio. Revisa tu conexión e inténtalo de nuevo.",
+    broken: "La búsqueda no funciona en este momento. Inténtalo de nuevo en un minuto.",
+    slow: "La búsqueda tardó demasiado. Inténtalo de nuevo en un minuto.",
+    tooManySearches: (wait) =>
+      limitMessage(
+        wait,
+        "Demasiadas búsquedas seguidas. Espera un minuto e inténtalo de nuevo.",
+        (time) => `Se acabaron las búsquedas de hoy. Inténtalo de nuevo en ${time}.`,
+        ["minutos", "horas"],
+      ),
+    sources:
+      "Cada versículo se copia, palabra por palabra, de la World English Bible, la Bíblia Portuguesa Mundial o la Santa Biblia libre para el mundo, todas de dominio público. La IA solo los elige y explica por qué pueden ayudar.",
+    danger:
+      "¿Estás en peligro o piensas en hacerte daño? Llama al 024 en España, al 800\u00a0911\u00a02000 en México o al 988 en Estados Unidos.",
+    dangerLink: "Encuentra ayuda cerca de ti",
+    privacy:
+      "Lo que escribes se envía a Claude, una IA de Anthropic, para elegir los versículos. Este sitio no guarda nada. Anthropic normalmente lo guarda durante 30 días.",
+    code: "Mira cómo funciona en GitHub",
+  },
 };
 
 export const SITE_LANGUAGES = Object.keys(SITE_TEXT) as Language[];
+
+const EXAMPLES = new Set(SITE_LANGUAGES.flatMap((language) => SITE_TEXT[language].examples));
+
+/** The examples have ready answers, so they skip the limits and the check against bots. */
+export function isExample(question: string): boolean {
+  return EXAMPLES.has(question);
+}

@@ -65,6 +65,27 @@ describe("findVerses", () => {
     expect(trace.candidates.every(({ translation }) => translation === "pbm")).toBe(true);
   });
 
+  test("answers in Spanish, with the reference and the text of the Spanish Bible", async () => {
+    const { deps } = setUp([{ id: "1TH.5.18", explanation: "Habla de agradecer en todo." }]);
+    const { answer } = await findVerses(deps, "quiero dar gracias a Dios por todo");
+    expect(answer.language).toBe("es");
+    expect(answer.verses).toEqual([
+      {
+        id: "1TH.5.18",
+        reference: "1 Tesalonicenses 5:18",
+        text: "Dad gracias en todo.",
+        translation: "Santa Biblia libre para el mundo",
+        explanation: "Habla de agradecer en todo.",
+      },
+    ]);
+  });
+
+  test("uses the page's language for a word that exists in more than one", async () => {
+    const { deps } = setUp([]);
+    expect((await findVerses(deps, "luto", "es")).answer.language).toBe("es");
+    expect((await findVerses(deps, "luto", "pt")).answer.language).toBe("pt");
+  });
+
   test("searches with the planned phrases", async () => {
     const { deps } = setUp([], { plan: async () => ({ phrases: ["thanks"], inCrisis: false }) });
     const { trace } = await findVerses(deps, "I am afraid");

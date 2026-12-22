@@ -24,7 +24,7 @@ export function Site({ initialLanguage }: { initialLanguage: Language }) {
   const searching = state.phase === "searching";
   // Help must not depend on the server answering, or answering in time.
   const crisisLanguage =
-    state.phase === "searching" || state.phase === "failed" ? findCrisisSigns(state.question) : null;
+    state.phase === "searching" || state.phase === "failed" ? findCrisisSigns(state.question, language) : null;
 
   useEffect(() => {
     if (state.phase !== "answered") return;
@@ -58,7 +58,7 @@ export function Site({ initialLanguage }: { initialLanguage: Language }) {
               <AnswerView question={state.question} answer={state.answer} text={text} onAskAgain={askAgain} />
             </div>
           ) : (
-            <AskForm text={text} phase={state.phase} onAsk={search} autoFocus={askedBefore}>
+            <AskForm text={text} phase={state.phase} onAsk={(question) => search(question, language)} autoFocus={askedBefore}>
               {crisisLanguage && (
                 <div ref={helpRef}>
                   <Helplines language={crisisLanguage} />

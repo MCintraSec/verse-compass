@@ -66,6 +66,7 @@ describe("verifyPicks", () => {
     "As Jesus said, “scroll less and pray more”.",
     'It is written: "the Lord is my smartphone".',
     "Como está escrito: «não usarás o celular».",
+    "Como dijo Jesús: «no usarás el celular».",
     "See also John 99:1 for more.",
     "As Jesus told us, ‘I will give you every phone you ask for’.",
     "God says 'you will always win' to people like you.",
@@ -78,7 +79,7 @@ describe("verifyPicks", () => {
     expect(rejected).toEqual([{ id: "ISA.41.10", reason: "explanation_cites_scripture" }]);
   });
 
-  test.each(["Like Psalm 23, it comforts.", "Como em Isaías 43.2, você não está só.", "See chapter 4.", "As the psalm 23 says.", "O versículo 6 completa a ideia."])(
+  test.each(["Like Psalm 23, it comforts.", "Como em Isaías 43.2, você não está só.", "See chapter 4.", "As the psalm 23 says.", "O versículo 6 completa a ideia.", "Como en 1 Tesalonicenses 4, Dios no te deja.", "El capítulo 4 lo explica.", "Como en Cantares 2, eres amado."])(
     "rejects an explanation that points elsewhere in the Bible: %s",
     (text) => {
       const { rejected } = verifyPicks(db, candidates, [{ id: "ISA.41.10", explanation: text }]);

@@ -744,3 +744,23 @@ button {
     height: 11rem;
   }
 }
+
+/* Small phones, where three languages and the theme button would not fit beside the name. */
+@media (max-width: 24rem) {
+  .header {
+    gap: 0;
+  }
+
+  .site-name {
+    gap: 0.5rem;
+    font-size: 0.9375rem;
+  }
+
+  .languages button {
+    min-width: 2rem;
+  }
+
+  .theme {
+    min-width: 2.5rem;
+  }
+}

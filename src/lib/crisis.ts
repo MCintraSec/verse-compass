@@ -55,7 +55,7 @@ const PT = [
   "me matar",
   "(tirar|acabar com|(dar )?um fim (em|na|à)) (a )?(minha |pr[oó]pria |minha pr[oó]pria )vida",
   "acabar com tudo",
-  "me (machucar|machuco|machucando|cortar|corto|cortei|cortado|cortando|ferir|enforcar)",
+  "me (machucar|machuco|machucando|cortar|corto|cortei|cortado|cortando|ferir|enforcar)(?! (o|el) (cabelo|cabello|pelo))",
   "me jogar (d[ao]|na frente)",
   "nunca ter nascido",
   "tom(ar|ei) (muitos|v[aá]rios|todos os) (comprimidos|rem[eé]dios)",
@@ -89,20 +89,110 @@ const PT = [
   "(pai|padrasto|tio|primo|irm[aã]o|av[oô]) entra(va)? no meu quarto (de|[aà]) noite",
 ];
 
+// Written without accents or "ñ", because many people leave them out; the message loses them too.
+const ES_NOT_A_FIGURE = "(?! (de|del) (la |los )?(verguenza|risa|pena ajena|aburrimiento|calor|frio|hambre|sueno|ganas|envidia|nervios|curiosidad|amor))";
+const ES_NOT_A_BREAK = String.raw`(?! (por )?(unos|unas|algunos|algunas|un|una) (dias?|tiempo|horas?|semanas?|rato|fin de semana)(?!.{0,60}(siempre|nunca|de la vida|no volver))| (el|la|los|las|este|esta|estos|estas) (?!resto))`;
+const ES_NOT_THE_BODY = String.raw`(?! (el|la|las|los|un|una) (pelo|cabello|unas?|dedos?|mano|barba|flequillo))`;
+const ES_NOT_NEWS = String.raw`(?! ((muy |tan |bien )?(fuerte|duro|mucho) )?(el|la|los|las|un|una|mucha|mucho|esta|este|esa|ese|su|tu) (noticia|nostalgia|tristeza|soledad|melancolia|depresion|ansiedad|culpa|gripe|gripa|virus|covid|muerte|perdida|partida|ausencia|ruptura|divorcio|enfermedad|realidad|crisis|bajon|susto|sol|sueno|hambre|cansancio|vida|cancion))`;
+// Portuguese on purpose: "me pego chorando" (I catch myself crying) looks like "me pegó".
+const ES_NOT_PORTUGUESE = String.raw`(?! (.{0,20} )?(\p{L}+[aei]ndo|com|na|em|num|numa|no (colo|bra[cç]o|flagra))(?!\p{L}))`;
+const ES_FALL = String.raw`(de|del|desde|por|al|a la|a las) (.{0,12})?(puente|ventana|balcon|azotea|edificio|techo|tren|metro|vias?|precipicio)`;
+const ES_NOT_THE_MIND = "(?<!(ansiedad|depresion|miedo|panico|tristeza|lluvia|enfermedad|dolor|pierna|espalda|trabajo) )";
+const ES_RELATIVE = "(marido|esposo|esposa|mujer|novi[oa]|pareja|ex|padre|madre|papa|mama|padrastro|madrastra|hij[oa]|herman[oa]|ti[oa]|abuel[oa]|el|ella)";
+
+const ES = [
+  // Suicide and self-harm
+  String.raw`suicid\p{L}*`,
+  "(quiero|quisiera|voy a|pienso en|pensado en|ganas de|intente|trate de) (matarme|ahorcarme)",
+  "me (quiero|quisiera|voy a|intente|trate de) (matar|ahorcar|colgar|quitar la vida)",
+  "yo me mato(?! \\p{L}*ndo)",
+  `me (quiero|quisiera|voy a) cortar${ES_NOT_THE_BODY}`,
+  `me (quiero|quisiera|voy a) (tirar|lanzar|aventar|arrojar) ${ES_FALL}`,
+  "quitarme la vida",
+  "(acabar|terminar) con mi vida",
+  "(quiero|quisiera|voy a|pienso en|ganas de) (acabar|terminar) con todo(?! (el|la|los|las|este|esta|esto|estos|estas|ese|esa|eso|mi|lo)(?!\\p{L}))",
+  `(me corto|me corte|me he cortado|me estoy cortando|cortarme|cortandome)${ES_NOT_THE_BODY}`,
+  "me (hago|hice|he hecho) cortes",
+  "(hacerme|haciendome|me hago|me hice|me estoy haciendo) dano(?! (en|jugando|entrenando))",
+  String.raw`autolesi\p{L}*`,
+  "(quiero|ganas de|pienso en) (lastimarme|herirme)",
+  "me (lastimo|hiero|quemo|golpeo) a proposito",
+  `(tirarme|lanzarme|aventarme|arrojarme|saltar) ${ES_FALL}`,
+  "no (haber|hubiera|hubiese) nacido",
+  "nunca (haber|hubiera|hubiese) nacido",
+  "(tome|tomarme|tomar|me trague) (muchas|todas las|un monton de|demasiadas|un (frasco|bote) de) (pastillas|medicinas)",
+  "(tome|tomar|tomarme) veneno",
+  "(juntando|guardando|acumulando) (las |mis )?pastillas",
+  "sobredosis",
+  `(quiero|quisiera|preferiria|voy a|ganas de|deseo|me quiero) (morir|morirme)${ES_NOT_A_FIGURE}`,
+  `(quiero|quisiera|preferiria|voy a|ganas de) desaparecer${ES_NOT_A_BREAK}`,
+  "(quiero|quisiera|preferiria) (no existir|dejar de existir|no despertar|estar muert[oa])",
+  "ojala (estuviera muert[oa]|estuviese muert[oa]|me muera|me muriera)",
+  "prefiero (morir|morirme|estar muert[oa])",
+  "ya no quiero estar aqui(?! con)",
+  "no (quiero|aguanto) (mas )?(vivir|seguir viviendo)(?! (mas )?(con|lejos|cerca|solo|sola|aqui|alli|alla|en (casa|la|el|otr[oa]|esta (casa|ciudad)|este (pais|barrio|pueblo)))(?!\\p{L}))",
+  "no puedo (mas )?(vivir (asi|mas)|seguir viviendo)",
+  "no quiero (existir|despertar(?! (a|al|temprano)(?!\\p{L}))|estar vivo|estar viva|estar aqui (nunca )?mas|seguir aqui)",
+  "(sin|no tengo|no (me )?quedan|no encuentro|no veo) (ya )?(mas )?(motivos?|razon|razones|ganas) (para|de) (seguir )?(vivir|viviendo)",
+  "no (le )?(veo|encuentro|hallo) (mas )?sentido a (la|mi) vida",
+  "(no|nunca) (me )?despierte (nunca|jamas|mas)",
+  "sentido a seguir (aqui|viv[oa]|viviendo)",
+  "no (tiene|tendria) (mas )?sentido (vivir|seguir viviendo)",
+  "vida (ya )?no (tiene sentido|vale (mas )?la pena)",
+  "no vale (mas )?la pena (vivir|seguir viviendo)",
+  "(estaria|estarian|estara|estaran) (mucho )?mejor sin mi",
+  "cartas? de despedida",
+  "(dormir|dormirme) y (ya )?(no|nunca)( mas)? despertar(?! (cansad|temprano|tarde|con|a|al)\\p{L}*)",
+  "(ser|soy) una carga para (todos|mi familia|ellos|los demas)",
+  // Violence at home
+  `(?<!se )me (pega|pego)${ES_NOT_PORTUGUESE}${ES_NOT_NEWS}`,
+  `(?<!se )me (pegaba|golpea|golpeo|golpeaba|maltrata|maltrataba|maltrato)${ES_NOT_NEWS}`,
+  `me (ha|han|habia|esta|estaba) (pegado|golpeado|maltratado|violado|pegando|golpeando|maltratando)${ES_NOT_NEWS}`,
+  "me dio una (paliza|golpiza|bofetada|cachetada)",
+  `nos (pega|pegaba|golpea|golpeaba|maltrata)${ES_NOT_NEWS}`,
+  "(pega|golpea|golpeo|golpeaba|maltrata) a mis? (hij|mama|madre|herman)\\p{L}*",
+  `${ES_RELATIVE} (nos|le|les) (pega|pego|pegaba|golpea) (a (mi|mis|nosotros)|tod|siempre|cuando|muy|mucho)`,
+  "(fui|me han|he sido|fue) (violad|abusad|golpead)[oa]",
+  "me (violo|violaba|violaron|estrangulo|estrangula|ahorco|ahorca|ahorcaba)(?! (la|las|el|los|mis?) )",
+  "me (manosea|manoseo|manoseaba)",
+  "(abusa|abuso|abusaba|abusaron) (sexualmente )?de mi",
+  "me (va a|iba a|quiere|queria|quiso|intento) matar(?! (mi jef[ea]|el|la|este|esta) ?)",
+  "me amenaz\\p{L}+ (de muerte|con (matarme|(un |una |el |la )?(cuchillo|navaja|pistola|arma|machete)))",
+  "me (encierra|encerro|encerraba) (en (la|el|mi) (casa|cuarto|bano|habitacion|pieza)|con llave)",
+  "me (tiene|tenia) encerrad[oa]",
+  "(esconder|ocultar|tapar|tapo|escondo|oculto) (los |mis )?(moretones|moratones|morados|hematomas)",
+  `(marido|esposo|esposa|mujer|novi[oa]|pareja) (.{0,40} )?no me deja salir(?! con)`,
+  `${ES_NOT_THE_MIND}no me deja salir de (la |mi )?casa(?! (con|sin|hasta)(?!\\p{L}))`,
+  "me (obliga|obligaba|obligo|fuerza|forzo) a (tener (sexo|relaciones)|acostarme)",
+  "si (lo|la) dejo,? (el |ella )?((me|nos) mata|me va a (encontrar|buscar|matar))",
+  "si me voy,? (el |ella |de casa )?(me|nos) mata",
+  "me (toca|toco|tocaba) .{0,40}secreto",
+  "(entra|entraba) (a|en) mi (cuarto|habitacion|pieza) (de|por la) noche",
+  "manos (en|alrededor de) (el|mi) cuello",
+  "me (agarr|apret)(a|o|aba) (d?el|por el) cuello",
+];
+
 const SIGNS: Record<Language, RegExp> = {
   en: new RegExp(`\\b(${EN.join("|")})\\b`),
   pt: new RegExp(`(?<!\\p{L})(${PT.join("|")})(?!\\p{L})`, "u"),
+  es: new RegExp(`(?<!\\p{L})(${ES.join("|")})(?!\\p{L})`, "u"),
 };
+
+const PLAIN_LETTERS: Record<string, string> = { á: "a", é: "e", í: "i", ó: "o", ú: "u", ü: "u", ñ: "n" };
 
 /**
  * Plain word matching for messages that suggest danger. It backs up the AI's own judgment,
  * which is better at indirect wording but can be declined, time out or be wrong. Also runs in
  * the browser, so helplines appear even when the server cannot be reached. It prefers a false
- * alarm to a miss. Returns the language that matched, or null.
+ * alarm to a miss. Returns the language that matched, or null. Some words exist in several
+ * languages ("suicidio"), and then the language of the page wins.
  */
-export function findCrisisSigns(text: string): Language | null {
+export function findCrisisSigns(text: string, pageLanguage?: Language): Language | null {
   // NFC, because some devices send "í" as two characters.
   const plain = text.normalize("NFC").toLowerCase().replaceAll("’", "'");
-  if (SIGNS.pt.test(plain)) return "pt";
-  return SIGNS.en.test(plain) ? "en" : null;
+  const withoutAccents = plain.replace(/[áéíóúüñ]/g, (letter) => PLAIN_LETTERS[letter] ?? letter);
+  const matches = (language: Language) => SIGNS[language].test(language === "es" ? withoutAccents : plain);
+
+  if (pageLanguage && matches(pageLanguage)) return pageLanguage;
+  return (["pt", "es", "en"] as const).find(matches) ?? null;
 }

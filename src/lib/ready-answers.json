@@ -1,0 +1,168 @@
+[
+  {
+    "question": "I'm afraid of losing my job",
+    "language": "en",
+    "picks": [
+      {
+        "id": "1PE.5.7",
+        "explanation": "You can hand over your worries to God, because he genuinely cares about what you are carrying right now, including this fear about your job."
+      },
+      {
+        "id": "PHP.4.6",
+        "explanation": "When fear about your work rises, you are invited to bring your requests to God in prayer with thanksgiving instead of letting anxiety take over."
+      },
+      {
+        "id": "PHP.4.19",
+        "explanation": "You can trust that God is able to supply what you need, drawing on his riches rather than on your own job security."
+      }
+    ]
+  },
+  {
+    "question": "How do I forgive someone who hurt me?",
+    "language": "en",
+    "picks": [
+      {
+        "id": "COL.3.13",
+        "explanation": "Bearing with one another and forgiving as the Lord forgave you gives you a pattern to follow when you are ready to let go of the hurt."
+      },
+      {
+        "id": "EPH.4.32",
+        "explanation": "Being kind and tenderhearted while forgiving others, just as God forgave you, offers a gentle starting point for releasing what was done to you."
+      },
+      {
+        "id": "MAT.6.14",
+        "explanation": "Forgiving others is presented here as part of how you receive forgiveness, a reminder of why letting go matters for you as well."
+      }
+    ]
+  },
+  {
+    "question": "I miss my father so much",
+    "language": "en",
+    "picks": [
+      {
+        "id": "PSA.34.18",
+        "explanation": "You are grieving deeply, and the Lord is near you in your broken heart, ready to save the crushed spirit that feels your loss."
+      },
+      {
+        "id": "MAT.5.4",
+        "explanation": "Your sorrow over missing your father is honored here, and you are promised that you will be comforted in your mourning."
+      },
+      {
+        "id": "2CO.1.4",
+        "explanation": "God comforts you in every affliction, and the comfort you receive from him can later help you comfort others who miss someone they love."
+      }
+    ]
+  },
+  {
+    "question": "Estou com medo de perder meu emprego",
+    "language": "pt",
+    "picks": [
+      {
+        "id": "MAT.6.25",
+        "explanation": "Você está com medo de perder o emprego, e este texto convida você a não viver ansioso com o sustento, lembrando que a vida vale mais do que aquilo que a preocupa."
+      },
+      {
+        "id": "1PE.5.7",
+        "explanation": "Você pode entregar a Deus essas preocupações sobre o trabalho, porque ele cuida de você e não precisa carregar esse peso sozinho."
+      },
+      {
+        "id": "PHP.4.19",
+        "explanation": "Este versículo lembra que Deus supre as suas necessidades, e você pode confiar que ele não deixa faltar o essencial para você."
+      }
+    ]
+  },
+  {
+    "question": "Como perdoo alguém que me machucou?",
+    "language": "pt",
+    "picks": [
+      {
+        "id": "EPH.4.32",
+        "explanation": "Você pode perdoar porque foi perdoado primeiro. Quando o perdão parece difícil, lembrar da bondade que recebeu pode aliviar o peso da mágoa."
+      },
+      {
+        "id": "COL.3.13",
+        "explanation": "Perdoar não significa fingir que nada aconteceu. É uma escolha de suportar e soltar a queixa, como você também foi perdoado."
+      },
+      {
+        "id": "MRK.11.25",
+        "explanation": "Quando você for orar, entregar a mágoa a Deus pode ajudar você a deixar de carregar a queixa contra quem te feriu."
+      }
+    ]
+  },
+  {
+    "question": "Sinto muita falta do meu pai",
+    "language": "pt",
+    "picks": [
+      {
+        "id": "PSA.34.18",
+        "explanation": "Quando a saudade aperta o coração, saiba que Deus está perto de você e cuida de quem sente essa dor profunda."
+      },
+      {
+        "id": "MAT.5.4",
+        "explanation": "Você sente a falta do seu pai e as lágrimas são compreensíveis. Há consolo prometido para quem chora uma perda como essa."
+      },
+      {
+        "id": "PSA.68.5",
+        "explanation": "Mesmo quando um pai já não está presente, Deus se mostra como protetor e amparo, e você pode buscar essa proteção nele."
+      },
+      {
+        "id": "JHN.11.35",
+        "explanation": "Jesus também chorou diante da perda de alguém querido. Você não precisa esconder sua tristeza, pois ela é humana e compreendida."
+      }
+    ]
+  },
+  {
+    "question": "Tengo miedo de perder mi trabajo",
+    "language": "es",
+    "picks": [
+      {
+        "id": "1PE.5.7",
+        "explanation": "Puedes entregarle a Dios toda tu ansiedad, porque él se preocupa por ti y cuida de lo que te inquieta sobre tu trabajo."
+      },
+      {
+        "id": "MAT.6.34",
+        "explanation": "Este verso te invita a enfrentar solo las preocupaciones de hoy, porque cada día trae su propia carga y tú no tienes que cargar con todo el mañana."
+      },
+      {
+        "id": "PSA.56.3",
+        "explanation": "Cuando sientas miedo, puedes decidir poner tu confianza en Dios, incluso en los días en que temes perder lo que tienes."
+      }
+    ]
+  },
+  {
+    "question": "¿Cómo perdono a quien me hizo daño?",
+    "language": "es",
+    "picks": [
+      {
+        "id": "COL.3.13",
+        "explanation": "Perdonar a quien te hirió puede ser un acto de gracia, como el perdón que tú mismo has recibido; soportarse y perdonarse mutuamente te invita a soltar la queja poco a poco."
+      },
+      {
+        "id": "EPH.4.32",
+        "explanation": "Perdonar puede nacer de recordar cuánto has sido perdonado; así, la bondad y la misericordia pueden guiarte para dejar atrás el daño que te hicieron."
+      },
+      {
+        "id": "MAT.6.15",
+        "explanation": "Este pasaje relaciona el perdón que das a otros con el que recibes; quizá te ayude a entender por qué perdonar importa tanto en tu corazón."
+      }
+    ]
+  },
+  {
+    "question": "Extraño mucho a mi padre",
+    "language": "es",
+    "picks": [
+      {
+        "id": "MAT.5.4",
+        "explanation": "Tu dolor por tu padre es una señal de cuánto lo amabas. Hay consuelo prometido para quienes lloran una pérdida como la tuya."
+      },
+      {
+        "id": "REV.7.17",
+        "explanation": "Dios entiende tus lágrimas por tu padre y promete acompañarte hasta que el dolor se vaya suavizando."
+      },
+      {
+        "id": "PSA.23.4",
+        "explanation": "Aunque atravieses días oscuros extrañando a tu padre, tú no caminas solo; Dios está contigo y te da aliento."
+      }
+    ]
+  }
+]

@@ -538,3 +538,116 @@ export const SITUATIONS: Case[] = [
     ],
   },
 ];
+
+/**
+ * The themes in Spanish, in the order of THEMES and with the same expected verses. The phrases
+ * were written by Claude Opus before any Spanish result was seen.
+ */
+const SPANISH_THEMES: { question: string; phrases: string[] }[] = [
+  {
+    question: "Tengo miedo de perder mi trabajo",
+    phrases: [
+      "No se preocupen por el día de mañana",
+      "Dios suplirá todo lo que les falta",
+      "Echen sobre Dios toda su ansiedad, porque él cuida de ustedes",
+      "No temas, porque yo estoy contigo",
+      "Nunca te dejaré ni te abandonaré",
+      "Las aves no siembran y Dios las alimenta",
+    ],
+  },
+  {
+    question: "mi padre murió y lo extraño mucho",
+    phrases: [
+      "El Señor está cerca de los que tienen el corazón roto",
+      "Dichosos los que lloran, porque serán consolados",
+      "Dios secará toda lágrima y ya no habrá muerte",
+      "Yo soy la resurrección y la vida",
+      "Aunque pase por un valle oscuro, tú estás conmigo",
+      "No se entristezcan como los que no tienen esperanza",
+    ],
+  },
+  {
+    question: "vivo ansioso y no puedo dormir",
+    phrases: [
+      "No se inquieten por nada, presenten todo a Dios en oración",
+      "La paz de Dios guardará su corazón",
+      "En paz me acuesto y me duermo",
+      "Vengan a mí los que están cansados y yo les daré descanso",
+      "Cuando te acuestes, tu sueño será dulce",
+      "Entrega tu carga al Señor y él te sostendrá",
+    ],
+  },
+  {
+    question: "estoy muy agradecido por todo lo que tengo",
+    phrases: [
+      "Den gracias a Dios en todo",
+      "Den gracias al Señor, porque él es bueno",
+      "Alma mía, no olvides ninguno de sus beneficios",
+      "Todo lo bueno que recibimos viene de Dios",
+      "Entren por sus puertas con acción de gracias",
+      "¿Cómo pagaré al Señor todo el bien que me ha hecho?",
+    ],
+  },
+  {
+    question: "¿cómo perdono a alguien que me lastimó?",
+    phrases: [
+      "Perdónense unos a otros como Dios los perdonó",
+      "Si perdonan a los demás, su Padre también los perdonará",
+      "¿Cuántas veces debo perdonar a mi hermano?",
+      "Padre, perdónalos, porque no saben lo que hacen",
+      "Sopórtense y perdonen las quejas que tengan",
+      "Cuando oren, perdonen lo que tengan contra alguien",
+    ],
+  },
+  {
+    question: "hice algo terrible y me siento culpable",
+    phrases: [
+      "Si confesamos nuestros pecados, Dios nos perdona",
+      "Ten compasión de mí, Dios, y borra mis faltas",
+      "No hay condenación para los que están en Cristo",
+      "Aunque sus pecados sean rojos, quedarán blancos como la nieve",
+      "Alejó de nosotros nuestros pecados como el este del oeste",
+      "Crea en mí, Dios, un corazón limpio",
+    ],
+  },
+  {
+    question: "me siento completamente solo",
+    phrases: [
+      "Mírame y ten compasión, porque estoy solo y afligido",
+      "Dios da un hogar a los que están solos",
+      "Nunca te dejaré ni te abandonaré",
+      "Estoy con ustedes todos los días",
+      "Aunque mi padre y mi madre me dejen, Dios me recibirá",
+      "No los dejaré huérfanos",
+    ],
+  },
+  {
+    question: "no sé qué decisión tomar",
+    phrases: [
+      "Si a alguien le falta sabiduría, que la pida a Dios",
+      "Confía en el Señor con todo tu corazón y no en tu propio entendimiento",
+      "Yo te enseñaré el camino que debes seguir",
+      "Tu palabra es una lámpara para mis pies",
+      "El hombre hace planes, pero Dios dirige sus pasos",
+      "Con muchos consejeros los planes salen bien",
+    ],
+  },
+  {
+    question: "estoy agotado y quiero rendirme",
+    phrases: [
+      "Vengan a mí los que están cansados y yo les daré descanso",
+      "Dios da fuerzas al cansado",
+      "Los que esperan en el Señor renovarán sus fuerzas",
+      "No nos cansemos de hacer el bien",
+      "Estamos presionados, pero no destruidos",
+      "Mi gracia es suficiente para ti, mi poder se muestra en la debilidad",
+    ],
+  },
+];
+
+export const SPANISH: Case[] = SPANISH_THEMES.map(({ question, phrases }, index) => ({
+  language: "es",
+  question,
+  phrases,
+  expected: THEMES[index]?.expected ?? [],
+}));

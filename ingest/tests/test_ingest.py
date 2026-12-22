@@ -155,7 +155,7 @@ class BuildDatabase(unittest.TestCase):
 
 class Books(unittest.TestCase):
     def test_has_66_unique_books(self):
-        for field in ("source_code", "code", "name_en", "name_pt"):
+        for field in ("source_code", "code", "name_en", "name_pt", "name_es"):
             self.assertEqual(len({getattr(book, field) for book in BOOKS}), 66, field)
 
     def test_maps_the_source_codes_that_differ_from_usfm(self):

@@ -6,7 +6,7 @@ import { openDatabase } from "../src/lib/db";
 import { loadEmbedder } from "../src/lib/embeddings";
 import { searchVerses } from "../src/lib/search";
 import { assertIndexReady } from "../src/lib/vector-index";
-import { type Case, EXTRA_PHRASES, PHRASES, SITUATIONS, THEMES } from "./retrieval-cases";
+import { type Case, EXTRA_PHRASES, PHRASES, SITUATIONS, SPANISH, THEMES } from "./retrieval-cases";
 
 const LIMITS = [20, 30, 40];
 const GOOD_CHOICE = 3;
@@ -26,6 +26,8 @@ const RUNS: [string, Case[]][] = [
   ["Themes, question + 6 phrases", withExtraPhrases(themes)],
   ["Situations, question only", withoutPhrases(SITUATIONS)],
   ["Situations, question + 6 phrases", SITUATIONS],
+  ["Spanish themes, question only", withoutPhrases(SPANISH)],
+  ["Spanish themes, question + 6 phrases", SPANISH],
 ];
 
 const db = openDatabase();

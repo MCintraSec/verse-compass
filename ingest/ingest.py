@@ -1,4 +1,4 @@
-"""Download two public-domain Bibles and load them into data/bible.db.
+"""Download three public-domain Bibles and load them into data/bible.db.
 
 Usage: python ingest/ingest.py [--force]
 """
@@ -28,10 +28,10 @@ DB_PATH = ROOT / "data" / "bible.db"
 
 DOWNLOAD_TIMEOUT_SECONDS = 60
 MAX_DOWNLOAD_BYTES = 50_000_000
-# 31,103 references, minus 5 that both translations leave blank (manuscript variants).
+# 31,103 references, minus 5 that every translation leaves blank (manuscript variants).
 EXPECTED_VERSES = 31_098
 # Increase when parsing, book names or the schema change, so existing databases get rebuilt.
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 
 LINE = re.compile(r"^(?P<book>\w{3}) (?P<chapter>\d+):(?P<verse>\d+)(?: (?P<text>.*))?$")
 # A trailing run of capitalized words after the sentence ends, e.g. "... forsake me. BETH".
@@ -43,7 +43,8 @@ CREATE TABLE books (
   code     TEXT PRIMARY KEY,
   position INTEGER NOT NULL UNIQUE,
   name_en  TEXT NOT NULL,
-  name_pt  TEXT NOT NULL
+  name_pt  TEXT NOT NULL,
+  name_es  TEXT NOT NULL
 );
 CREATE TABLE translations (
   code          TEXT PRIMARY KEY,
@@ -95,6 +96,7 @@ class Verse(NamedTuple):
 SOURCES = (
     Source("web", "en", "World English Bible", "engwebp", "Public Domain"),
     Source("pbm", "pt", "Bíblia Portuguesa Mundial", "porbrbsl", "Public Domain"),
+    Source("sbl", "es", "Santa Biblia libre para el mundo", "spablm", "Public Domain"),
 )
 
 
@@ -175,7 +177,7 @@ def parse_vpl(content: str) -> list[Verse]:
 
 
 def check_alignment(by_translation: dict[str, list[Verse]]) -> None:
-    """One ID must mean the same verse in both languages, so the reference sets must match."""
+    """One ID must mean the same verse in every language, so the reference sets must match."""
     ids = {code: {verse.id for verse in verses} for code, verses in by_translation.items()}
     mismatched = set.union(*ids.values()) - set.intersection(*ids.values())
     if mismatched:
@@ -207,8 +209,8 @@ def build_database(path: Path, loaded: list[tuple[Source, str, list[Verse]]]) ->
             connection.executescript(SCHEMA)
             connection.execute(f"PRAGMA user_version = {FORMAT_VERSION}")
             connection.executemany(
-                "INSERT INTO books VALUES (?, ?, ?, ?)",
-                [(b.code, i, b.name_en, b.name_pt) for i, b in enumerate(BOOKS, start=1)],
+                "INSERT INTO books VALUES (?, ?, ?, ?, ?)",
+                [(b.code, i, b.name_en, b.name_pt, b.name_es) for i, b in enumerate(BOOKS, start=1)],
             )
             for source, sha256, verses in loaded:
                 connection.execute(

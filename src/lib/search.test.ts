@@ -40,6 +40,10 @@ describe("searchVerses", () => {
     const portuguese = await searchVerses(db, fakeEmbedder, "estou com medo");
     expect(portuguese.language).toBe("pt");
     expect(portuguese.candidates[0]?.reference).toMatch(/^(Isaías|Salmo) /);
+
+    const spanish = await searchVerses(db, fakeEmbedder, "quiero dar gracias a Dios por todo");
+    expect(spanish.language).toBe("es");
+    expect(spanish.candidates[0]).toMatchObject({ reference: "1 Tesalonicenses 5:18", translation: "sbl" });
   });
 
   test("lets the caller force a language", async () => {

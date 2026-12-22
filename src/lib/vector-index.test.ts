@@ -6,7 +6,7 @@ describe("buildIndex", () => {
   test("embeds every verse in every translation", async () => {
     const db = createTestDb();
     const added = await buildIndex(db, fakeEmbedder);
-    expect(added).toBe(6);
+    expect(added).toBe(9);
     expect(() => assertIndexReady(db, fakeEmbedder)).not.toThrow();
   });
 
@@ -23,14 +23,14 @@ describe("buildIndex", () => {
     await expect(buildIndex(db, flaky, { batchSize: 2 })).rejects.toThrow("power cut");
     expect(() => assertIndexReady(db, fakeEmbedder)).toThrow(/incomplete/);
 
-    expect(await buildIndex(db, fakeEmbedder, { batchSize: 2 })).toBe(4);
+    expect(await buildIndex(db, fakeEmbedder, { batchSize: 2 })).toBe(7);
     expect(() => assertIndexReady(db, fakeEmbedder)).not.toThrow();
   });
 
   test("rebuilds from scratch when the model changes", async () => {
     const db = createTestDb();
     await buildIndex(db, fakeEmbedder);
-    expect(await buildIndex(db, { ...fakeEmbedder, id: "fake@2" })).toBe(6);
+    expect(await buildIndex(db, { ...fakeEmbedder, id: "fake@2" })).toBe(9);
   });
 });
 

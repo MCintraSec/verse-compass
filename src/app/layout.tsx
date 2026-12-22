@@ -9,7 +9,7 @@ const serif = Source_Serif_4({ subsets: ["latin"], axes: ["opsz"], variable: "--
 const sans = Figtree({ subsets: ["latin"], variable: "--font-sans" });
 
 const title = "Verse Compass";
-const LOCALES = { en: "en_US", pt: "pt_BR" };
+const LOCALES = { en: "en_US", pt: "pt_BR", es: "es_MX" };
 
 export async function generateMetadata(): Promise<Metadata> {
   const { language } = await readPreferences();

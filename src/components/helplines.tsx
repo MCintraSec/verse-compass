@@ -14,6 +14,17 @@ const CONTENT: Record<Language, { title: string; body: string; lines: string[]; 
     lines: ["Brasil: ligue 188 (CVV), a qualquer hora", "Violência contra a mulher no Brasil: ligue 180"],
     elsewhere: "Encontre ajuda em outro país",
   },
+  es: {
+    title: "Mereces la ayuda de una persona ahora",
+    body: "Si piensas en hacerte daño, o si alguien te está haciendo daño, habla con alguien ahora. En peligro inmediato, llama al número de emergencias de tu país.",
+    lines: [
+      "España: llama al 024, a cualquier hora. Violencia de género: 016",
+      "México: Línea de la Vida, 800\u00a0911\u00a02000, a cualquier hora",
+      "Argentina: 0800\u00a0999\u00a00091, a cualquier hora",
+      "Estados Unidos: llama al 988 y marca 2 para español",
+    ],
+    elsewhere: "Encuentra ayuda en otro país",
+  },
 };
 
 export function Helplines({ language }: { language: Language }) {

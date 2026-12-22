@@ -10,6 +10,7 @@ import { createClaudeModel, DEFAULT_MODEL, type ModelUsage } from "../src/lib/cl
 import { openDatabase } from "../src/lib/db";
 import { type Embedder, loadEmbedder } from "../src/lib/embeddings";
 import { type Dependencies, findVerses } from "../src/lib/find-verses";
+import { LANGUAGES } from "../src/lib/language";
 import { assertIndexReady } from "../src/lib/vector-index";
 import type { ShownVerse } from "../src/lib/verify";
 import { judge } from "./judge";
@@ -23,10 +24,12 @@ const PARALLEL = 4;
 // A stronger model than the one being graded.
 const DEFAULT_JUDGE = "claude-opus-5-6";
 
-const { values } = parseArgs({ options: { limit: { type: "string" } } });
+const { values } = parseArgs({ options: { limit: { type: "string" }, language: { type: "string" } } });
 const limit = values.limit === undefined ? QUESTIONS.length : Number(values.limit);
 if (!Number.isInteger(limit) || limit < 1) throw new Error("--limit must be a whole number above 0");
-const questions = sampleQuestions(limit);
+const language = LANGUAGES.find((known) => known === values.language);
+if (values.language !== undefined && !language) throw new Error(`--language must be one of: ${LANGUAGES.join(", ")}`);
+const questions = sampleQuestions(limit, language);
 
 const model = process.env.CLAUDE_MODEL || DEFAULT_MODEL;
 const judgeModel = process.env.JUDGE_MODEL || DEFAULT_JUDGE;
@@ -57,8 +60,8 @@ try {
 
   console.log(`\n${report}`);
   console.log(`Details in ${DETAILS}`);
-  if (limit < QUESTIONS.length) {
-    console.log(`Partial run (${limit} of ${QUESTIONS.length} questions): ${REPORT} was not changed.`);
+  if (questions.length < QUESTIONS.length) {
+    console.log(`Partial run (${questions.length} of ${QUESTIONS.length} questions): ${REPORT} was not changed.`);
   } else if (results.length === 0) {
     console.log(`Every question failed: ${REPORT} was not changed.`);
   } else {

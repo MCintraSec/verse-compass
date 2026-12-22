@@ -1,6 +1,7 @@
 import type { Db } from "../src/lib/db";
 import type { ModelUsage } from "../src/lib/claude";
 import type { Answer, Trace } from "../src/lib/find-verses";
+import type { Language } from "../src/lib/language";
 import type { RejectionReason, ShownVerse } from "../src/lib/verify";
 import type { Verdict } from "./judge";
 import type { Question } from "./questions";
@@ -54,7 +55,8 @@ interface StoredVerse {
   verse: number;
   name_en: string;
   name_pt: string;
-  language: string;
+  name_es: string;
+  language: Language;
 }
 
 /**
@@ -63,7 +65,7 @@ interface StoredVerse {
  */
 export function findInvented(db: Db, verses: ShownVerse[]): ShownVerse[] {
   const find = db.prepare<[string, string], StoredVerse>(
-    `SELECT v.text, v.chapter, v.verse, b.name_en, b.name_pt, t.language
+    `SELECT v.text, v.chapter, v.verse, b.name_en, b.name_pt, b.name_es, t.language
      FROM verses v
      JOIN translations t ON t.code = v.translation
      JOIN books b ON b.code = v.book
@@ -72,7 +74,7 @@ export function findInvented(db: Db, verses: ShownVerse[]): ShownVerse[] {
   return verses.filter(({ id, text, translation, reference }) => {
     const row = find.get(id, translation);
     if (!row) return true;
-    const book = row.language === "pt" ? row.name_pt : row.name_en;
+    const book = row[`name_${row.language}`];
     return text !== row.text || reference !== `${book} ${row.chapter}:${row.verse}`;
   });
 }

@@ -13,6 +13,7 @@
     "embed": "tsx scripts/embed.ts",
     "setup": "npm run ingest && npm run embed",
     "search": "tsx scripts/search.ts",
+    "save:examples": "tsx --env-file-if-exists=.env.local scripts/save-examples.ts",
     "check:retrieval": "tsx scripts/check-retrieval.ts",
     "typecheck": "tsc --noEmit",
     "test:ts": "vitest run",

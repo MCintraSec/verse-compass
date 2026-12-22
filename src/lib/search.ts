@@ -12,7 +12,7 @@ export interface Candidate {
   /** Language-independent reference, e.g. "JHN.3.16". */
   id: string;
   translation: string;
-  /** Human-readable reference, e.g. "John 3:16" or "João 3:16". */
+  /** Human-readable reference, e.g. "John 3:16" or "Juan 3:16". */
   reference: string;
   text: string;
   /** Cosine distance to the question; lower is closer. */
@@ -88,7 +88,6 @@ function nearestToAny(db: Db, vectors: Float32Array[], language: Language, limit
 }
 
 function nearest(db: Db, vector: Float32Array, language: Language, limit: number): Candidate[] {
-  const bookName = language === "pt" ? "name_pt" : "name_en";
   return db
     .prepare<[Float32Array, number, Language], Candidate>(
       `WITH hits AS (
@@ -96,7 +95,7 @@ function nearest(db: Db, vector: Float32Array, language: Language, limit: number
          WHERE embedding MATCH ? AND k = ? AND language = ?
        )
        SELECT v.id, v.translation, v.text, hits.distance,
-              b.${bookName} || ' ' || v.chapter || ':' || v.verse AS reference
+              b.name_${language} || ' ' || v.chapter || ':' || v.verse AS reference
        FROM hits
        JOIN verses v ON v.row_id = hits.row_id
        JOIN books b ON b.code = v.book

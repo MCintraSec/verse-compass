@@ -1,11 +1,17 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, renderHook, screen, within } from "@testing-library/react";
+import { act, cleanup, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Answer } from "../lib/find-verses";
 import { MAX_QUESTION_LENGTH } from "../lib/limits";
 import { Site } from "./site";
 import { useVerseSearch } from "./use-verse-search";
+
+const CHALLENGE = { salt: "a".repeat(32), expires: 1, signature: "b".repeat(64) };
+const PROOF = { ...CHALLENGE, counter: 3 };
+// The real calculation has its own test and would only make these slow.
+const solveMock = vi.hoisted(() => vi.fn());
+vi.mock("../lib/proof-work", () => ({ solve: solveMock }));
 
 const VERSE = {
   id: "PHP.4.6",
@@ -35,16 +41,23 @@ function isDisabled(element: HTMLElement): boolean {
   return (element as HTMLButtonElement).disabled;
 }
 
+/** Answers the searches. */
 const fetchMock = vi.fn<typeof fetch>();
+/** Answers the requests for a challenge, which come before each search. */
+const challengeMock = vi.fn<typeof fetch>();
 
 beforeEach(() => {
-  vi.stubGlobal("fetch", fetchMock);
+  solveMock.mockImplementation(async (challenge: object) => ({ ...challenge, counter: 3 }));
+  challengeMock.mockImplementation(async () => replyWith({ success: true, data: CHALLENGE, error: null }));
+  vi.stubGlobal("fetch", ((url, init) => (init?.method === "POST" ? fetchMock : challengeMock)(url, init)) as typeof fetch);
   Element.prototype.scrollIntoView = vi.fn();
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   fetchMock.mockReset();
+  challengeMock.mockReset();
   vi.unstubAllGlobals();
 });
 
@@ -84,7 +97,7 @@ describe("Searching", () => {
     expect(screen.getByRole("heading", { name: "A verse for this" })).toBeTruthy();
 
     expect(fetchMock.mock.calls[0]![0]).toBe("/api/verses");
-    expect(sentQuestion(0)).toEqual({ question: "I worry all the time" });
+    expect(sentQuestion(0)).toEqual({ question: "I worry all the time", language: "en", proof: PROOF });
   });
 
   test("says it is searching while it waits", async () => {
@@ -136,7 +149,7 @@ describe("Searching", () => {
     expect(fetchMock).not.toHaveBeenCalled();
 
     await user.type(questionBox(), "{Enter}");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
   });
 
   test("shows how many characters are left only near the limit", async () => {
@@ -160,7 +173,7 @@ describe("Searching", () => {
     await user.click(screen.getByRole("button", { name: "I miss my father so much" }));
 
     expect(questionBox().value).toBe("I miss my father so much");
-    expect(sentQuestion(0)).toEqual({ question: "I miss my father so much" });
+    expect(sentQuestion(0)).toEqual({ question: "I miss my father so much", language: "en" });
   });
 
   test("keeps keyboard focus on the form and offers the examples again after a failure", async () => {
@@ -238,13 +251,17 @@ describe("Searching when something goes wrong", () => {
   });
 
   test("gives up on its own after a while instead of waiting forever", async () => {
-    fetchMock.mockReturnValue(new Promise(() => {}));
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(
+      (_url, init) => new Promise((_, reject) => init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason))),
+    );
+    const { result } = renderHook(() => useVerseSearch());
 
-    await ask("I feel alone");
-
-    const signal = fetchMock.mock.calls[0]![1]!.signal!;
-    expect(signal).toBeInstanceOf(AbortSignal);
-    expect(signal.aborted).toBe(false);
+    act(() => void result.current.search("I feel alone", "en"));
+    await act(() => vi.advanceTimersByTimeAsync(89_000));
+    expect(result.current.state.phase).toBe("searching");
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    expect(result.current.state).toMatchObject({ phase: "failed", failure: { kind: "slow" } });
   });
 
   test.each([
@@ -278,6 +295,59 @@ describe("Searching when something goes wrong", () => {
 
     await screen.findByText(/Could not reach|not working/);
     expect(screen.getByRole("heading", { name: title })).toBeTruthy();
+  });
+});
+
+describe("The check against bots", () => {
+  test("is skipped for an example, which has a ready answer", async () => {
+    fetchMock.mockResolvedValue(found());
+    const user = userEvent.setup();
+    render(<Site initialLanguage="en" />);
+
+    await user.click(screen.getByRole("button", { name: "I miss my father so much" }));
+
+    await screen.findByText(VERSE.text);
+    expect(challengeMock).not.toHaveBeenCalled();
+  });
+
+  test("is done again, once, when the server refuses the first proof", async () => {
+    fetchMock.mockImplementation(async () => replyWith({ success: false, data: null, error: "refused" }, 403));
+
+    await ask("I feel alone");
+
+    expect(await screen.findByText(/not working right now/)).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(challengeMock).toHaveBeenCalledTimes(2);
+  });
+
+  test("does not blame the connection when the browser cannot do the calculation", async () => {
+    solveMock.mockRejectedValue(new TypeError("crypto.subtle is undefined"));
+
+    await ask("I feel alone");
+
+    expect(await screen.findByText(/not working right now/)).toBeTruthy();
+  });
+
+  test("lets the search go on when the second proof is accepted", async () => {
+    fetchMock.mockResolvedValueOnce(replyWith({ success: false, data: null, error: "refused" }, 403));
+    fetchMock.mockResolvedValueOnce(found());
+
+    await ask("I feel alone");
+
+    expect(await screen.findByText(VERSE.text)).toBeTruthy();
+  });
+
+  test.each([
+    ["the site is unreachable", /Could not reach the site/, () => challengeMock.mockRejectedValue(new TypeError("offline"))],
+    ["a proxy answers", /not working right now/, () => challengeMock.mockResolvedValue(new Response("<html>502</html>", { status: 502 }))],
+  ])("still shows an error and helplines when %s", async (_name, message, arrange) => {
+    arrange();
+
+    await ask("I keep hurting myself");
+
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "You deserve help from a person right now" })).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
@@ -341,9 +411,10 @@ describe("useVerseSearch", () => {
 
     let first: Promise<void> = Promise.resolve();
     act(() => {
-      first = result.current.search("first question");
+      first = result.current.search("first question", "en");
     });
-    await act(() => result.current.search("second question"));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await act(() => result.current.search("second question", "en"));
 
     expect(fetchMock.mock.calls[0]![1]!.signal!.aborted).toBe(true);
     expect(result.current.state).toEqual({ phase: "answered", question: "second question", answer: answer() });
@@ -369,6 +440,18 @@ describe("Language and theme", () => {
     expect(screen.getByRole("heading", { name: "Pelo que você está passando?" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Sinto muita falta do meu pai" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Português" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  test("shows Spanish helplines before the server answers", async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup();
+    render(<Site initialLanguage="es" />);
+
+    await user.type(questionBox(), "pienso en el suicidio");
+    await user.click(screen.getByRole("button", { name: "Buscar versículos" }));
+
+    const title = screen.getByRole("heading", { name: "Mereces la ayuda de una persona ahora" });
+    expect(within(title.closest("section")!).getByText(/024/)).toBeTruthy();
   });
 
   test("changes the whole page at once and remembers the choice", async () => {
