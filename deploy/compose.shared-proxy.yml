@@ -23,9 +23,11 @@ services:
     tmpfs: !override
       - /tmp:size=64m
       - /app/.next/cache:uid=10010,gid=10010,size=256m
-    # Leaves most of the machine to whatever else runs on it, and makes this site the first
-    # one the kernel stops if memory runs out.
-    cpus: 1.5
+    # On a server with 2 CPUs, leaves at least 0.75 of one to whatever else runs there. The low
+    # share gives way when everyone is busy, and the score makes this site the first one the
+    # kernel stops if memory runs out.
+    cpus: 1.0
+    cpu_shares: 256
     memswap_limit: 1g
     oom_score_adj: 500
     ulimits:
@@ -41,7 +43,8 @@ services:
       internal: {}
 
   api-gateway:
-    image: caddy:2
+    # Pinned: this container holds the API key, so its image changes only on purpose.
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     restart: unless-stopped
     environment:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?Set ANTHROPIC_API_KEY in .env}
@@ -54,7 +57,8 @@ services:
       - /config:uid=10011,gid=10011,size=16m
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    cpus: 0.5
+    cpus: 0.25
+    cpu_shares: 256
     mem_limit: 128m
     memswap_limit: 128m
     pids_limit: 64

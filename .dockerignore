@@ -4,6 +4,8 @@ node_modules
 coverage
 data
 evals
+# Some tests use files from evals.
+**/*.test.*
 .env*
 *.md
 *.txt

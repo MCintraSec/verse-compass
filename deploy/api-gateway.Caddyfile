@@ -23,7 +23,7 @@
 	}
 	handle @messages {
 		request_body {
-			# The site's largest request, 40 long verses, is under half of this.
+			# The site's largest request, 30 long verses, is under half of this.
 			max_size 64KB
 		}
 		reverse_proxy https://api.anthropic.com {
