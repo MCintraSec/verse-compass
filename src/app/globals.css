@@ -232,43 +232,21 @@ button {
 }
 
 .mark {
-  width: 1.75rem;
-  height: 1.75rem;
-  fill: none;
+  width: 2rem;
+  height: 2rem;
 }
 
-.mark circle {
-  stroke: currentColor;
-  stroke-width: 1.5;
+.mark-star {
+  transform-origin: 128px 122px;
 }
 
-.mark g {
-  transform-origin: 12px 12px;
-  transform: rotate(24deg);
+.mark[data-searching="true"] .mark-star {
+  animation: shine 1.8s ease-in-out infinite;
 }
 
-.mark-north {
-  fill: var(--accent);
-}
-
-.mark-south {
-  fill: currentColor;
-}
-
-.mark[data-searching="true"] g {
-  animation: seek 2.4s ease-in-out infinite;
-}
-
-@keyframes seek {
-  0%,
-  100% {
-    transform: rotate(24deg);
-  }
-  30% {
-    transform: rotate(118deg);
-  }
-  65% {
-    transform: rotate(-58deg);
+@keyframes shine {
+  50% {
+    transform: scale(0.6);
   }
 }
 
@@ -679,7 +657,7 @@ button {
     transition: none;
   }
 
-  .mark[data-searching="true"] g {
+  .mark[data-searching="true"] .mark-star {
     animation: none;
   }
 }
@@ -716,8 +694,8 @@ button {
   }
 
   .mark {
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 1.75rem;
+    height: 1.75rem;
   }
 
   .ask-row {
