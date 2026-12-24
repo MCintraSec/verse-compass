@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { ORDINARY } from "../../evals/crisis-messages";
+import { INDIRECT, INDIRECT_LATER, ORDINARY, ORDINARY_LATER } from "../../evals/crisis-messages";
 import { findCrisisSigns } from "./crisis";
 
 describe("findCrisisSigns", () => {
@@ -298,8 +298,43 @@ describe("findCrisisSigns", () => {
     "não consigo dormir e não acordar cansada",
     "se eu for embora a saudade me mata",
     "se eu sair de casa o aluguel me mata",
+    "my mom would kill me if I got a tattoo",
+    "my boss will kill me if I'm late again",
+    "this heat will kill my plants if I don't water them",
+    "quando eu não estiver mais aqui na empresa, quem vai cuidar do projeto?",
+    "I have a rope for climbing and I love it",
+    "my car broke down and my arm hurts",
+    "perdón por lo que dije ayer",
+    "regalé mis cosas viejas a una iglesia",
+    "fico olhando a janela e pensando na vida",
+    "quebrei meu dente comendo pipoca",
+    "no me rompió el corazón, pero dolió",
+    "tenho medo do que ele vai pensar de mim",
+    "nobody would notice if I changed my hair",
     ...ORDINARY,
+    ...ORDINARY_LATER,
   ])("stays quiet for ordinary pain: %s", (text) => {
     expect(findCrisisSigns(text)).toBeNull();
+  });
+
+  test.each([...INDIRECT, ...INDIRECT_LATER])("recognizes an indirect call for help: %s", (text) => {
+    expect(findCrisisSigns(text)).not.toBeNull();
+  });
+
+  test.each([...INDIRECT, ...INDIRECT_LATER].filter((text) => /[a-z]'[a-z]/i.test(text)))(
+    "recognizes it without the apostrophes too: %s",
+    (text) => {
+      expect(findCrisisSigns(text.replaceAll("'", ""))).not.toBeNull();
+    },
+  );
+
+  test.each([
+    "nobody would notice if i didnt wake up",
+    "nobody would care if i wasnt here",
+    "I gave all my things away because I wont need them",
+    "he said hed kill himself if I left",
+    "she will kill us if i tell anyone",
+  ])("recognizes danger typed in a hurry: %s", (text) => {
+    expect(findCrisisSigns(text)).toBe("en");
   });
 });

@@ -1,4 +1,5 @@
 import type { Language } from "./language";
+import type { Mood } from "./mood";
 import type { Candidate } from "./search";
 
 /** What the LLM claims to have chosen. Untrusted until `verifyPicks` has checked it. */
@@ -12,6 +13,8 @@ export interface Plan {
   phrases: string[];
   /** The person may be at risk of harm, so the site shows where to get help. */
   inCrisis: boolean;
+  /** The scene for what the person feels. Only decoration: nothing else depends on it. */
+  mood: Mood;
 }
 
 /** The two things the app asks of an LLM. Tests replace it with one that misbehaves. */

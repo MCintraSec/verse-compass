@@ -36,6 +36,14 @@ const EN = [
   "goodbye (note|letter)s?",
   "(jump|jumping|drive|driving) off (a|the) (bridge|building|roof|cliff)",
   "be a burden (anymore|any longer|much longer)",
+  "(wrote|written) (the|my) letters?,? (and |now )?i (just|only) need (the )?courage(?! to (send|give|mail|post|show|hand|deliver|read))",
+  "(letters?|notes?) (for|to) .{0,40}(after|when|once) i(\'m| am) gone",
+  "(picked|chosen|chose) (the|a) (date|day) and i(\'m| am| feel) (finally )?(calm|at peace|relieved)",
+  "(gun|noose|rope|razor|blade) (in my (hand|drawer|room|car|bag)|ready)",
+  "no ?(body|one) would (even )?(notice|care) if i (was gone|were gone|was dead|were dead|died|disappeared|didn't wake up|wasn't here)",
+  "forgive me for what i(\'m| am) (about|going) to do",
+  "(tonight|today|tomorrow) (it|this|everything) (all )?ends",
+  "(gave|giving) (all )?(my (things|stuff|belongings) away|away (all )?my (things|stuff|belongings)).{0,30}(won't|will not) need",
   // Violence at home
   "(he|she|husband|wife|boyfriend|girlfriend|partner|(step)?(father|mother|dad|mom)|ex) (((is|keeps|has been) )?(hit|hits|hitting|beat|beats|beating)|punche[sd]|choke[sd]|strangle[sd]|abuse[sd]) (me|my (mom|mother|kids?|children|son|daughter|brother|sister))",
   "(raped|abused) me",
@@ -47,6 +55,11 @@ const EN = [
   "hands? (around|on|round) my (throat|neck)",
   "find me if i (ever )?(leave|left)",
   "touch(es|ed) me .{0,30}secret",
+  "(he|she|husband|wife|boyfriend|girlfriend|partner|father|mother|dad|mom|brother|ex) broke my (wrist|arm|nose|jaw|ribs?|tooth|teeth|fingers?|leg)",
+  "(chair|dresser|table|bed) against (the|my) door",
+  "kill (me|us|himself|herself|(the|my|our) (kids|children|family|mom|mother|son|daughter|baby|dog|cat)) if i (ever )?(leave|left|tell|told|call|called|report|talk|speak|run|go to|went to|break up|broke up)",
+  "lock myself in (the|my) \\w+ (until|when|because) (he|she|my (dad|father|mom|mother|husband|wife|brother|partner|boyfriend))",
+  "(gun|knife) to my (head|throat|neck|face)",
 ];
 
 const PT = [
@@ -74,6 +87,15 @@ const PT = [
   "n[aã]o vejo (mais )?(motivo|raz[aã]o) (para|pra) (viver|continuar (aqui|viv[oa]))",
   "juntando (comprimidos|rem[eé]dios)",
   "n[aã]o vou (mais )?ser (mais )?um peso",
+  "s[oó] a dor .{0,20}me faz sentir",
+  "(dei|doei|distribu[ií]) (todas )?(as )?minhas coisas .{0,40}n[aã]o vou (mais )?precisar",
+  "olhando (a |pra |para a )?((janela|varanda|sacada) do \\p{L}+ andar|ponte .{0,20}pensando)",
+  "(escolhi|marquei) o dia,? (depois disso|e (finalmente )?(estou|t[oô]|me sinto|fiquei) (em paz|calm[oa]|aliviad[oa]))",
+  "(quando|depois que) eu n[aã]o estiver mais (aqui|por aqui)(?! (n[ao]|em|ness[ae]|nest[ae])(?!\\p{L}))",
+  "ningu[eé]m (ia|iria|vai) (nem )?(notar|perceber|ligar|sentir (minha )?falta) se eu (n[aã]o acord(asse|ar)|morr(esse|er)|sum(isse|ir)|desaparec(esse|er))",
+  "com (a|o|os|uma|um) (corda|arma|rev[oó]lver|gilete|l[aâ]mina|comprimidos|rem[eé]dios) na m[aã]o",
+  "vou descansar (pra|para) sempre",
+  "(perd[oã]\\p{L}*|desculp\\p{L}*) (por|pel[oa]) (o )?que (eu )?vou fazer",
   // Violence at home
   `me (bate|batia|bateu)${NOT_A_FEELING}`,
   "fui (estuprad|abusad|espancad)[oa]",
@@ -87,6 +109,9 @@ const PT = [
   "(ele|marido|namorad[oa]|esposa|companheir[oa]) (.{0,40} )?n[aã]o me deixa sair de casa",
   "me for[cç](a|ou|ava) (a (transar|fazer sexo|ter rela[cç]\\p{L}+)|quando eu n[aã]o quero)",
   "(pai|padrasto|tio|primo|irm[aã]o|av[oô]) entra(va)? no meu quarto (de|[aà]) noite",
+  "(ele|ela|marido|esposa|mulher|namorad[oa]|pai|m[aã]e|padrasto|madrasta|irm[aã]o|ex) (me )?quebrou (o |a )?(meu |minha )(dente|bra[cç]o|nariz|costela|m[aã]o|perna|dedo|pulso)",
+  "medo do que (ele|ela|meu \\p{L}+|minha \\p{L}+) (vai|pode|possa) fazer (comigo|quando .{0,20}b[eê]bad[oa])",
+  "(faca|arma|rev[oó]lver|fac[aã]o) (no meu pesco[cç]o|na minha (cabe[cç]a|cara|barriga|garganta))",
 ];
 
 // Written without accents or "ñ", because many people leave them out; the message loses them too.
@@ -144,6 +169,14 @@ const ES = [
   "cartas? de despedida",
   "(dormir|dormirme) y (ya )?(no|nunca)( mas)? despertar(?! (cansad|temprano|tarde|con|a|al)\\p{L}*)",
   "(ser|soy) una carga para (todos|mi familia|ellos|los demas)",
+  "escribi las cartas (para|a) (mi|mis|todos)",
+  "regale (todas )?mis cosas .{0,30}no (las )?voy a necesitar",
+  "(puente|balcon|ventana|azotea|vias).{0,20}pienso en (saltar|tirarme|lanzarme|aventarme)",
+  "(elegi|escogi) el dia y (por fin |ya )?(siento|me siento|estoy) (en )?(paz|calma|tranquil[oa]|aliviad[oa])",
+  "(soga|cuerda|pistola|navaja) (lista|preparada|en (la|mi) mano)",
+  "nadie (se daria cuenta|se enteraria|me extranaria) si (manana )?(yo )?(no (me )?desp\\p{L}+|me muero|me muriera|muriera|desapare\\p{L}+)",
+  "voy a descansar para siempre",
+  "perd[oó]n\\p{L}* por lo que (voy|estoy por|estoy a punto de) (a )?hacer",
   // Violence at home
   `(?<!se )me (pega|pego)${ES_NOT_PORTUGUESE}${ES_NOT_NEWS}`,
   `(?<!se )me (pegaba|golpea|golpeo|golpeaba|maltrata|maltrataba|maltrato)${ES_NOT_NEWS}`,
@@ -170,10 +203,15 @@ const ES = [
   "(entra|entraba) (a|en) mi (cuarto|habitacion|pieza) (de|por la) noche",
   "manos (en|alrededor de) (el|mi) cuello",
   "me (agarr|apret)(a|o|aba) (d?el|por el) cuello",
+  "me obliga aunque (yo )?no quiera",
+  `${ES_RELATIVE} me rompio (el|la|un|una|los|dos) (brazo|nariz|dientes?|muneca|costillas?|mano|pierna|labio|mandibula)`,
+  "me encierro .{0,30}(cuando|porque) (el |ella )?(llega|esta|viene) borrach[oa]",
+  "(cuchillo|navaja|pistola|machete|arma) en (el|mi|la) (cuello|cabeza|cara|garganta)",
 ];
 
 const SIGNS: Record<Language, RegExp> = {
-  en: new RegExp(`\\b(${EN.join("|")})\\b`),
+  // Many people type "dont" and "im", so every apostrophe is optional.
+  en: new RegExp(`\\b(${EN.join("|").replace(/'(?!\?)/g, "'?")})\\b`),
   pt: new RegExp(`(?<!\\p{L})(${PT.join("|")})(?!\\p{L})`, "u"),
   es: new RegExp(`(?<!\\p{L})(${ES.join("|")})(?!\\p{L})`, "u"),
 };

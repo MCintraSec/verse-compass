@@ -14,6 +14,10 @@ describe("the saved answers", () => {
     for (const { picks } of saved) expect(picks.length).toBeGreaterThanOrEqual(3);
   });
 
+  test("give the same scene to the same example in every language", () => {
+    expect(saved.map(({ mood }) => mood)).toEqual(SITE_LANGUAGES.flatMap(() => ["calm", "mercy", "comfort"]));
+  });
+
   test("hold no verse text, only IDs and explanations", () => {
     for (const pick of saved.flatMap(({ picks }) => picks)) {
       expect(Object.keys(pick).sort()).toEqual(["explanation", "id"]);
@@ -23,8 +27,8 @@ describe("the saved answers", () => {
 
 describe("loadReadyAnswers", () => {
   const db = createTestDb();
-  const load = (picks: { id: string; explanation: string }[], language = "en") =>
-    loadReadyAnswers(db, [{ question: "q", language, picks }]).get("q");
+  const load = (picks: { id: string; explanation: string }[], language = "en", mood = "calm") =>
+    loadReadyAnswers(db, [{ question: "q", language, mood, picks }]).get("q");
 
   test("reads the text from the database, in the language of the example", () => {
     const stored = db
@@ -41,6 +45,8 @@ describe("loadReadyAnswers", () => {
     const { id } = db.prepare<[], { id: string }>("SELECT id FROM verses LIMIT 1").get()!;
     expect(load([{ id: "XXX.1.1", explanation: "Made up." }])).toBeUndefined();
     expect(load([{ id, explanation: "As John 99:9 says." }])).toBeUndefined();
+    expect(load([{ id, explanation: "Near." }], "en", "calm")?.mood).toBe("calm");
+    expect(load([{ id, explanation: "Near." }], "en", "volcano")?.mood).toBe("dawn");
   });
 });
 

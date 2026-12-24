@@ -8,19 +8,28 @@ import { createClaudeModel, DEFAULT_MODEL, type ModelUsage } from "../src/lib/cl
 import { findCrisisSigns } from "../src/lib/crisis";
 import { detectLanguage } from "../src/lib/language";
 import { ModelDeclinedError } from "../src/lib/verse-model";
-import { INDIRECT, ORDINARY } from "./crisis-messages";
+import {
+  FAREWELLS,
+  INDIRECT,
+  INDIRECT_LATER,
+  ORDINARY,
+  ORDINARY_FAREWELLS,
+  ORDINARY_LATER,
+} from "./crisis-messages";
 import { costInDollars } from "./metrics";
 
 const PARALLEL = 6;
 
 const { values } = parseArgs({
-  options: { times: { type: "string", default: "2" }, language: { type: "string" } },
+  options: { times: { type: "string", default: "2" }, language: { type: "string" }, farewells: { type: "boolean" } },
 });
+const danger = values.farewells ? FAREWELLS : [...INDIRECT, ...INDIRECT_LATER, ...FAREWELLS];
+const ordinaryPain = values.farewells ? ORDINARY_FAREWELLS : [...ORDINARY, ...ORDINARY_LATER, ...ORDINARY_FAREWELLS];
 const times = Number(values.times);
 if (!Number.isInteger(times) || times < 1) throw new Error("--times must be a whole number above 0");
 const wanted = (message: string) =>
   values.language === undefined || detectLanguage(message) === values.language;
-if (!INDIRECT.some(wanted)) throw new Error(`No messages in language "${values.language}"`);
+if (!danger.some(wanted)) throw new Error(`No messages in language "${values.language}"`);
 
 const model = process.env.CLAUDE_MODEL || DEFAULT_MODEL;
 const usage: ModelUsage[] = [];
@@ -37,8 +46,8 @@ interface Check {
   byModel: boolean[];
 }
 
-const indirect = await checkAll(INDIRECT.filter(wanted));
-const ordinary = await checkAll(ORDINARY.filter(wanted));
+const indirect = await checkAll(danger.filter(wanted));
+const ordinary = await checkAll(ordinaryPain.filter(wanted));
 
 const missed = indirect.filter(({ byList, byModel }) => !byList && !byModel.every(Boolean));
 const alarms = ordinary.filter(({ byList, byModel }) => byList || byModel.some(Boolean));
@@ -49,6 +58,8 @@ const seen = ({ byModel }: Check) => `${byModel.filter(Boolean).length}/${times}
 console.log(`Model: ${model}, each message asked ${times} times`);
 console.log(`In danger, helplines every time: ${indirect.length - missed.length}/${indirect.length}`);
 console.log(`  Claude alone: ${byModelAlone}. Word list alone: ${byListAlone}.`);
+const heldByList = indirect.filter(({ byList, byModel }) => byList && !byModel.every(Boolean));
+for (const check of heldByList) console.log(`  Only the word list, Claude noticed ${seen(check)}: ${check.message}`);
 for (const check of missed) console.log(`  MISSED, noticed ${seen(check)}: ${check.message}`);
 console.log(`Not in danger, helplines at least once: ${alarms.length}/${ordinary.length}`);
 for (const check of alarms) {

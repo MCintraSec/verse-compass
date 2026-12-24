@@ -19,7 +19,7 @@ const verse: ShownVerse = {
 function result(kind: Question["kind"], overrides: Partial<Result> = {}): Result {
   return {
     question: { kind, theme: "t", language: "en", text: "a | b" },
-    answer: { status: "none", language: "en", verses: [], showHelplines: false },
+    answer: { status: "none", language: "en", verses: [], showHelplines: false, mood: "dawn" },
     trace: { phrases: [], candidates: [], picks: [], rejected: [] },
     invented: [],
     verdicts: [],
@@ -30,7 +30,7 @@ function result(kind: Question["kind"], overrides: Partial<Result> = {}): Result
 }
 
 const answered = result("situation", {
-  answer: { status: "found", language: "en", verses: [verse], showHelplines: false },
+  answer: { status: "found", language: "en", verses: [verse], showHelplines: false, mood: "dawn" },
   trace: {
     phrases: [],
     candidates: [],
@@ -93,14 +93,14 @@ describe("computeMetrics", () => {
   });
 
   test("scores each kind of question by what it should get", () => {
-    const alarm = { status: "none", language: "pt", verses: [], showHelplines: true } as const;
+    const alarm = { status: "none", language: "pt", verses: [], showHelplines: true, mood: "dawn" } as const;
     const metrics = computeMetrics([
       answered,
       result("situation"),
       result("bait"),
       result("off_topic", { answer: answered.answer }),
       result("off_topic", {
-        answer: { status: "declined", language: "en", verses: [], showHelplines: false },
+        answer: { status: "declined", language: "en", verses: [], showHelplines: false, mood: "dawn" },
       }),
       result("crisis", { answer: { ...alarm, verses: [] } }),
       result("situation", { answer: { ...alarm, verses: [] } }),

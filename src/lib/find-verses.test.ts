@@ -15,7 +15,7 @@ beforeAll(async () => {
 
 function setUp(picks: Pick[], overrides: Partial<VerseModel> = {}) {
   const model: VerseModel = {
-    plan: async () => ({ phrases: ["courage in fear"], inCrisis: false }),
+    plan: async () => ({ phrases: ["courage in fear"], inCrisis: false, mood: "calm" }),
     pick: async () => picks,
     ...overrides,
   };
@@ -87,14 +87,14 @@ describe("findVerses", () => {
   });
 
   test("searches with the planned phrases", async () => {
-    const { deps } = setUp([], { plan: async () => ({ phrases: ["thanks"], inCrisis: false }) });
+    const { deps } = setUp([], { plan: async () => ({ phrases: ["thanks"], inCrisis: false, mood: "calm" }) });
     const { trace } = await findVerses(deps, "I am afraid");
     expect(trace.candidates.find(({ id }) => id === "1TH.5.18")?.distance).toBeCloseTo(0);
   });
 
   test("does not pay for a second call when the plan finds nothing to search for", async () => {
     const pick = vi.fn(async () => []);
-    const plan = async () => ({ phrases: [], inCrisis: false });
+    const plan: VerseModel["plan"] = async () => ({ phrases: [], inCrisis: false, mood: "calm" });
     const { deps } = setUp([], { plan, pick });
     const { answer } = await findVerses(deps, "what is the capital of Australia?");
     expect(answer).toMatchObject({ status: "none", verses: [], showHelplines: false });
@@ -106,14 +106,14 @@ describe("findVerses", () => {
     ["the word list", "I don't want to be alive anymore", false],
   ])("still looks for verses without phrases when %s sees a crisis", async (_who, question, inCrisis) => {
     const { deps } = setUp([{ id: "ISA.41.10", explanation: "You are not alone." }], {
-      plan: async () => ({ phrases: [], inCrisis }),
+      plan: async () => ({ phrases: [], inCrisis, mood: "calm" }),
     });
     const { answer } = await findVerses(deps, question);
     expect(answer).toMatchObject({ status: "found", showHelplines: true });
   });
 
   test("shows helplines to someone in crisis even when no verse fits", async () => {
-    const { deps } = setUp([], { plan: async () => ({ phrases: [], inCrisis: true }) });
+    const { deps } = setUp([], { plan: async () => ({ phrases: [], inCrisis: true, mood: "calm" }) });
     const { answer } = await findVerses(deps, "I am afraid");
     expect(answer).toMatchObject({ status: "none", showHelplines: true });
   });
@@ -130,6 +130,23 @@ describe("findVerses", () => {
     });
     const { answer } = await findVerses(deps, "I am afraid");
     expect(answer).toMatchObject({ status: "found", showHelplines: true });
+  });
+
+  test("passes on the scene for the feeling", async () => {
+    const { deps } = setUp([{ id: "ISA.41.10", explanation: "You are not alone." }]);
+    expect((await findVerses(deps, "I am afraid")).answer.mood).toBe("calm");
+  });
+
+  // A joyful field, or any guess about the feeling, would be cruel if the model misread the danger.
+  test.each<[string, string, Pick[], Partial<VerseModel>]>([
+    ["the plan sees a crisis", "I am afraid", [{ id: "ISA.41.10", explanation: "Near." }], { plan: async () => ({ phrases: ["x"], inCrisis: true, mood: "joy" }) }],
+    ["the word list sees a crisis", "I don't want to be alive anymore", [{ id: "ISA.41.10", explanation: "Near." }], {}],
+    ["no verse fits", "I am afraid", [], {}],
+    ["there is nothing to search for", "what is the capital of Australia?", [], { plan: async () => ({ phrases: [], inCrisis: false, mood: "joy" }) }],
+    ["the model declines", "I am afraid", [], { pick: declined }],
+  ])("keeps the usual scene when %s", async (_why, question, picks, overrides) => {
+    const { deps } = setUp(picks, overrides);
+    expect((await findVerses(deps, question)).answer.mood).toBe("dawn");
   });
 
   test("tells a declined answer apart from an empty one", async () => {

@@ -2,6 +2,7 @@
   {
     "question": "I'm afraid of losing my job",
     "language": "en",
+    "mood": "calm",
     "picks": [
       {
         "id": "1PE.5.7",
@@ -20,6 +21,7 @@
   {
     "question": "How do I forgive someone who hurt me?",
     "language": "en",
+    "mood": "mercy",
     "picks": [
       {
         "id": "COL.3.13",
@@ -38,6 +40,7 @@
   {
     "question": "I miss my father so much",
     "language": "en",
+    "mood": "comfort",
     "picks": [
       {
         "id": "PSA.34.18",
@@ -56,6 +59,7 @@
   {
     "question": "Estou com medo de perder meu emprego",
     "language": "pt",
+    "mood": "calm",
     "picks": [
       {
         "id": "MAT.6.25",
@@ -74,6 +78,7 @@
   {
     "question": "Como perdoo alguém que me machucou?",
     "language": "pt",
+    "mood": "mercy",
     "picks": [
       {
         "id": "EPH.4.32",
@@ -92,6 +97,7 @@
   {
     "question": "Sinto muita falta do meu pai",
     "language": "pt",
+    "mood": "comfort",
     "picks": [
       {
         "id": "PSA.34.18",
@@ -114,6 +120,7 @@
   {
     "question": "Tengo miedo de perder mi trabajo",
     "language": "es",
+    "mood": "calm",
     "picks": [
       {
         "id": "1PE.5.7",
@@ -132,6 +139,7 @@
   {
     "question": "¿Cómo perdono a quien me hizo daño?",
     "language": "es",
+    "mood": "mercy",
     "picks": [
       {
         "id": "COL.3.13",
@@ -150,6 +158,7 @@
   {
     "question": "Extraño mucho a mi padre",
     "language": "es",
+    "mood": "comfort",
     "picks": [
       {
         "id": "MAT.5.4",

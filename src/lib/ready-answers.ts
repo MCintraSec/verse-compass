@@ -1,6 +1,7 @@
 import type { Db } from "./db";
 import type { Answer } from "./find-verses";
 import { type Language, LANGUAGES } from "./language";
+import { isMood } from "./mood";
 import type { Candidate } from "./search";
 import { verifyPicks } from "./verify";
 import type { Pick } from "./verse-model";
@@ -9,6 +10,7 @@ import type { Pick } from "./verse-model";
 export interface SavedAnswer {
   question: string;
   language: string;
+  mood: string;
   picks: Pick[];
 }
 
@@ -20,11 +22,12 @@ export interface SavedAnswer {
  * pass through `verifyPicks`. An answer left with no verse is dropped and searched for live.
  */
 export function loadReadyAnswers(db: Db, saved: SavedAnswer[]): Map<string, Answer> {
-  const entries = saved.flatMap(({ question, language: name, picks }): [string, Answer][] => {
+  const entries = saved.flatMap(({ question, language: name, mood: saved, picks }): [string, Answer][] => {
     const language = LANGUAGES.find((known) => known === name);
     if (!language) return [];
     const { verses } = verifyPicks(db, readCandidates(db, picks, language), picks);
-    return verses.length > 0 ? [[question, { status: "found", language, verses, showHelplines: false }]] : [];
+    const mood = isMood(saved) ? saved : "dawn";
+    return verses.length > 0 ? [[question, { status: "found", language, verses, showHelplines: false, mood }]] : [];
   });
   return new Map(entries);
 }

@@ -30,7 +30,8 @@ try {
         process.exitCode = 1;
         continue;
       }
-      saved.push({ question, language, picks: answer.verses.map(({ id, explanation }) => ({ id, explanation })) });
+      const picks = answer.verses.map(({ id, explanation }) => ({ id, explanation }));
+      saved.push({ question, language, mood: answer.mood, picks });
       console.log(`\n${question}`);
       for (const { reference, text, explanation } of answer.verses) console.log(`  ${reference}: ${text}\n    > ${explanation}`);
     }

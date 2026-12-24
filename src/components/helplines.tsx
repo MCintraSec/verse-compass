@@ -1,48 +1,74 @@
+import { useId, useState } from "react";
+import { type Country, guessCountry, isCountry } from "../lib/country";
+import { countryNames, HELP_WORDS, HELPLINE_DIRECTORY, helpItems } from "../lib/helplines";
 import type { Language } from "../lib/language";
 
-/** Fixed text on purpose: nothing here is ever written by the AI. */
-const CONTENT: Record<Language, { title: string; body: string; lines: string[]; elsewhere: string }> = {
-  en: {
-    title: "You deserve help from a person right now",
-    body: "If you might hurt yourself, or someone is hurting you, please contact someone now. In immediate danger, call your local emergency number.",
-    lines: ["United States: call or text 988, any time", "Brazil: call 188 (CVV), any time"],
-    elsewhere: "Find a helpline in another country",
-  },
-  pt: {
-    title: "Você merece a ajuda de uma pessoa agora",
-    body: "Se você pensa em se machucar, ou se alguém está machucando você, fale com alguém agora. Em perigo imediato, ligue 190 (polícia) ou 192 (SAMU) no Brasil.",
-    lines: ["Brasil: ligue 188 (CVV), a qualquer hora", "Violência contra a mulher no Brasil: ligue 180"],
-    elsewhere: "Encontre ajuda em outro país",
-  },
-  es: {
-    title: "Mereces la ayuda de una persona ahora",
-    body: "Si piensas en hacerte daño, o si alguien te está haciendo daño, habla con alguien ahora. En peligro inmediato, llama al número de emergencias de tu país.",
-    lines: [
-      "España: llama al 024, a cualquier hora. Violencia de género: 016",
-      "México: Línea de la Vida, 800\u00a0911\u00a02000, a cualquier hora",
-      "Argentina: 0800\u00a0999\u00a00091, a cualquier hora",
-      "Estados Unidos: llama al 988 y marca 2 para español",
-    ],
-    elsewhere: "Encuentra ayuda en otro país",
-  },
-};
+/** "other" is a choice as well: it must not be replaced by the guess. */
+export type CountryChoice = Country | "other";
 
-export function Helplines({ language }: { language: Language }) {
-  const { title, body, lines, elsewhere } = CONTENT[language];
+interface HelplinesProps {
+  language: Language;
+  /** Undefined until the visitor picks one. */
+  choice: CountryChoice | undefined;
+  onChoice: (choice: CountryChoice) => void;
+}
+
+/** Only shown after a question, so it never runs on the server. */
+export function Helplines({ language, choice, onChoice }: HelplinesProps) {
+  const [guess] = useState(guessFromBrowser);
+  const selectId = useId();
+  const words = HELP_WORDS[language];
+  const selected = choice ?? guess ?? "other";
   return (
     <section className="helplines" lang={language}>
-      <h2>{title}</h2>
-      <p>{body}</p>
-      <ul>
-        {lines.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
+      <h2>{words.title}</h2>
+      <p>{words.body}</p>
+      <p className="helplines-country">
+        <label htmlFor={selectId}>{words.country}</label>
+        <select
+          id={selectId}
+          value={selected}
+          onChange={({ target }) => onChoice(isCountry(target.value) ? target.value : "other")}
+        >
+          {countryNames(language).map(({ country, name }) => (
+            <option key={country} value={country}>
+              {name}
+            </option>
+          ))}
+          <option value="other">{words.otherCountry}</option>
+        </select>
+      </p>
+      <ul aria-live="polite">
+        {selected === "other" ? (
+          <li>{words.localEmergency}</li>
+        ) : (
+          helpItems(selected, language).map(({ before, number, after }) => (
+            <li key={before + number}>
+              {before} <PhoneNumber number={number} />
+              {after}
+            </li>
+          ))
+        )}
         <li>
-          <a href="https://findahelpline.com" rel="noreferrer">
-            {elsewhere}
+          <a href={HELPLINE_DIRECTORY} rel="noreferrer">
+            {words.directory}
           </a>
         </li>
       </ul>
     </section>
   );
+}
+
+/** iPhones refuse links to numbers with a "*", and a link that does nothing is worse than none. */
+function PhoneNumber({ number }: { number: string }) {
+  if (number.includes("*")) return <span className="phone">{number}</span>;
+  return (
+    <a className="phone" href={`tel:${number.replaceAll(" ", "")}`}>
+      {number}
+    </a>
+  );
+}
+
+function guessFromBrowser(): Country | undefined {
+  return guessCountry(Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.languages);
 }

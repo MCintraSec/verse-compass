@@ -1,16 +1,12 @@
 import type { Db } from "./db";
+import { readVerse, type StoredVerse } from "./read-verse";
 import type { Candidate } from "./search";
 import type { Pick } from "./verse-model";
 
 export const MAX_VERSES = 5;
 const MAX_EXPLANATION_LENGTH = 400;
 
-export interface ShownVerse {
-  id: string;
-  reference: string;
-  text: string;
-  /** Full name of the translation, e.g. "World English Bible". */
-  translation: string;
+export interface ShownVerse extends StoredVerse {
   /** The only words on the card written by the LLM. */
   explanation: string;
 }
@@ -78,20 +74,6 @@ export function verifyPicks(db: Db, candidates: Candidate[], picks: Pick[]): Ver
     verses: checked.filter((item) => "text" in item).slice(0, MAX_VERSES),
     rejected: checked.filter((item) => "reason" in item),
   };
-}
-
-function readVerse(db: Db, id: string, translation: string) {
-  return db
-    .prepare<[string, string], Omit<ShownVerse, "explanation">>(
-      `SELECT v.id, v.text, t.name AS translation,
-              CASE t.language WHEN 'pt' THEN b.name_pt WHEN 'es' THEN b.name_es ELSE b.name_en END
-                || ' ' || v.chapter || ':' || v.verse AS reference
-       FROM verses v
-       JOIN books b ON b.code = v.book
-       JOIN translations t ON t.code = v.translation
-       WHERE v.id = ? AND v.translation = ?`,
-    )
-    .get(id, translation);
 }
 
 /**

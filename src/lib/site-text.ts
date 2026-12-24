@@ -1,3 +1,4 @@
+import type { DayPart } from "../scenes/names";
 import type { Language } from "./language";
 
 /** Every word of the page except the helplines, which have their own file. */
@@ -7,6 +8,7 @@ export interface SiteText {
   description: string;
   languageMenu: string;
   switchTheme: string;
+  greetings: Record<DayPart, string>;
   question: string;
   hint: string;
   find: string;
@@ -33,6 +35,8 @@ export interface SiteText {
   dangerLink: string;
   privacy: string;
   code: string;
+  pauseSky: string;
+  playSky: string;
 }
 
 const MINUTE_SECONDS = 60;
@@ -55,6 +59,7 @@ export const SITE_TEXT: Record<Language, SiteText> = {
     description: "Say what you are going through and find real Bible verses that speak to it.",
     languageMenu: "Language",
     switchTheme: "Switch between light and dark",
+    greetings: { lateNight: "Still awake?", morning: "Good morning.", afternoon: "Good afternoon.", evening: "Good evening." },
     question: "What are you going through?",
     hint: "Write it the way you would tell a friend.",
     find: "Find verses",
@@ -91,12 +96,15 @@ export const SITE_TEXT: Record<Language, SiteText> = {
     privacy:
       "What you write is sent to Claude, an AI by Anthropic, to choose the verses. This site does not save it. Anthropic normally keeps it for 30 days.",
     code: "See how it works on GitHub",
+    pauseSky: "Stop the moving background",
+    playSky: "Move the background again",
   },
   pt: {
     name: "Português",
     description: "Conte pelo que você está passando e encontre versículos reais da Bíblia que falam disso.",
     languageMenu: "Idioma",
     switchTheme: "Trocar entre claro e escuro",
+    greetings: { lateNight: "Boa madrugada.", morning: "Bom dia.", afternoon: "Boa tarde.", evening: "Boa noite." },
     question: "Pelo que você está passando?",
     hint: "Escreva como contaria a um amigo.",
     find: "Encontrar versículos",
@@ -137,12 +145,15 @@ export const SITE_TEXT: Record<Language, SiteText> = {
     privacy:
       "O que você escreve é enviado ao Claude, uma IA da Anthropic, para escolher os versículos. Este site não guarda nada disso. A Anthropic normalmente guarda por 30 dias.",
     code: "Veja como funciona no GitHub",
+    pauseSky: "Parar o movimento do fundo",
+    playSky: "Voltar o movimento do fundo",
   },
   es: {
     name: "Español",
     description: "Cuenta lo que estás viviendo y encuentra versículos reales de la Biblia que hablan de eso.",
     languageMenu: "Idioma",
     switchTheme: "Cambiar entre claro y oscuro",
+    greetings: { lateNight: "¿Aún sin dormir?", morning: "Buenos días.", afternoon: "Buenas tardes.", evening: "Buenas noches." },
     question: "¿Qué estás viviendo?",
     hint: "Escríbelo como se lo contarías a un amigo.",
     find: "Buscar versículos",
@@ -183,6 +194,8 @@ export const SITE_TEXT: Record<Language, SiteText> = {
     privacy:
       "Lo que escribes se envía a Claude, una IA de Anthropic, para elegir los versículos. Este sitio no guarda nada. Anthropic normalmente lo guarda durante 30 días.",
     code: "Mira cómo funciona en GitHub",
+    pauseSky: "Detener el movimiento del fondo",
+    playSky: "Volver a mover el fondo",
   },
 };
 

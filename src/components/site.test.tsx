@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Answer } from "../lib/find-verses";
 import { MAX_QUESTION_LENGTH } from "../lib/limits";
+import { SCENES } from "../scenes/scenes";
 import { Site } from "./site";
 import { useVerseSearch } from "./use-verse-search";
 
@@ -12,6 +13,10 @@ const PROOF = { ...CHALLENGE, counter: 3 };
 // The real calculation has its own test and would only make these slow.
 const solveMock = vi.hoisted(() => vi.fn());
 vi.mock("../lib/proof-work", () => ({ solve: solveMock }));
+
+// jsdom cannot draw. The scenes and their player have their own tests.
+const player = vi.hoisted(() => ({ show: vi.fn(), pause: vi.fn(), stop: vi.fn() }));
+vi.mock("../scenes/player", () => ({ ScenePlayer: { on: () => player } }));
 
 const VERSE = {
   id: "PHP.4.6",
@@ -22,7 +27,7 @@ const VERSE = {
 };
 
 function answer(overrides: Partial<Answer> = {}): Answer {
-  return { status: "found", language: "en", verses: [VERSE], showHelplines: false, ...overrides };
+  return { status: "found", language: "en", verses: [VERSE], showHelplines: false, mood: "dawn", ...overrides };
 }
 
 function replyWith(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
@@ -50,7 +55,9 @@ beforeEach(() => {
   solveMock.mockImplementation(async (challenge: object) => ({ ...challenge, counter: 3 }));
   challengeMock.mockImplementation(async () => replyWith({ success: true, data: CHALLENGE, error: null }));
   vi.stubGlobal("fetch", ((url, init) => (init?.method === "POST" ? fetchMock : challengeMock)(url, init)) as typeof fetch);
+  stubDeviceTheme(false);
   Element.prototype.scrollIntoView = vi.fn();
+  placeDeviceIn("America/Sao_Paulo");
 });
 
 afterEach(() => {
@@ -58,8 +65,20 @@ afterEach(() => {
   cleanup();
   fetchMock.mockReset();
   challengeMock.mockReset();
+  Object.values(player).forEach((call) => call.mockClear());
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
+
+function stubDeviceTheme(dark: boolean) {
+  vi.stubGlobal("matchMedia", () => ({ matches: dark, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+}
+
+/** The tests must not depend on where the computer running them is. */
+function placeDeviceIn(timeZone: string) {
+  const options = new Intl.DateTimeFormat().resolvedOptions();
+  vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({ ...options, timeZone });
+}
 
 const questionBox = () => screen.getByRole("textbox") as HTMLTextAreaElement;
 
@@ -376,8 +395,68 @@ describe("Answer view", () => {
 
     const title = await screen.findByRole("heading", { name: "Você merece a ajuda de uma pessoa agora" });
     const section = title.closest("section")!;
-    expect(within(section).getByText(/188 \(CVV\)/)).toBeTruthy();
-    expect(within(section).getByRole("link").getAttribute("href")).toBe("https://findahelpline.com");
+    expect(within(section).getByRole("link", { name: "188" }).getAttribute("href")).toBe("tel:188");
+    expect(within(section).getByRole("link", { name: /outro país/ }).getAttribute("href")).toBe(
+      "https://findahelpline.com",
+    );
+  });
+
+  test("shows the numbers of the country the device is in, whatever the language", async () => {
+    placeDeviceIn("Europe/Lisbon");
+    fetchMock.mockResolvedValue(found(answer({ language: "pt", showHelplines: true })));
+
+    await ask("não quero mais estar aqui");
+
+    expect(await screen.findByRole("link", { name: "1411" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "188" })).toBeNull();
+  });
+
+  test("does not make a link of a number that iPhones refuse to dial", async () => {
+    placeDeviceIn("America/Santiago");
+    fetchMock.mockResolvedValue(found(answer({ language: "es", showHelplines: true })));
+
+    await ask("ya no quiero vivir");
+
+    expect((await screen.findByText("*4141")).tagName).toBe("SPAN");
+    expect(screen.getByRole("link", { name: "1455" })).toBeTruthy();
+  });
+
+  test("shows a general message when the country is not known", async () => {
+    placeDeviceIn("Europe/Paris");
+    fetchMock.mockResolvedValue(found(answer({ showHelplines: true })));
+
+    await ask("I feel hopeless");
+
+    expect(await screen.findByText("In immediate danger, call your local emergency number.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Find a helpline in another country" })).toBeTruthy();
+  });
+
+  test("keeps the chosen country from the search to the answer and leaves no trace of it", async () => {
+    placeDeviceIn("America/Sao_Paulo");
+    let reply: (response: Response) => void = () => {};
+    fetchMock.mockReturnValue(new Promise((resolve) => (reply = resolve)));
+    const user = await ask("I don't want to be alive anymore");
+    const before = document.cookie;
+
+    await user.selectOptions(screen.getByRole("combobox", { name: "Numbers for" }), "United Kingdom");
+    expect(screen.getByRole("link", { name: "116 123" }).getAttribute("href")).toBe("tel:116123");
+    await act(async () => reply(found(answer({ showHelplines: true }))));
+
+    expect(await screen.findByText(VERSE.text)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "116 123" })).toBeTruthy();
+    expect(document.cookie).toBe(before);
+    expect(localStorage).toHaveLength(0);
+  });
+
+  test("lets the visitor say their country is not on the list", async () => {
+    placeDeviceIn("America/Sao_Paulo");
+    fetchMock.mockResolvedValue(found(answer({ showHelplines: true })));
+    const user = await ask("I feel hopeless");
+
+    await user.selectOptions(await screen.findByRole("combobox", { name: "Numbers for" }), "Another country");
+
+    expect(screen.queryByRole("link", { name: "188" })).toBeNull();
+    expect(screen.getByText("In immediate danger, call your local emergency number.")).toBeTruthy();
   });
 
   test("shows helplines and the verses together", async () => {
@@ -443,6 +522,7 @@ describe("Language and theme", () => {
   });
 
   test("shows Spanish helplines before the server answers", async () => {
+    placeDeviceIn("Europe/Madrid");
     fetchMock.mockReturnValue(new Promise(() => {}));
     const user = userEvent.setup();
     render(<Site initialLanguage="es" />);
@@ -451,7 +531,7 @@ describe("Language and theme", () => {
     await user.click(screen.getByRole("button", { name: "Buscar versículos" }));
 
     const title = screen.getByRole("heading", { name: "Mereces la ayuda de una persona ahora" });
-    expect(within(title.closest("section")!).getByText(/024/)).toBeTruthy();
+    expect(within(title.closest("section")!).getByRole("link", { name: "024" })).toBeTruthy();
   });
 
   test("changes the whole page at once and remembers the choice", async () => {
@@ -493,7 +573,7 @@ describe("Language and theme", () => {
     [true, "light", "dark"],
     [false, "dark", "light"],
   ])("switches away from the system theme and back (dark system: %s)", async (matches, first, second) => {
-    vi.stubGlobal("matchMedia", () => ({ matches }));
+    stubDeviceTheme(matches);
     const user = userEvent.setup();
     render(<Site initialLanguage="en" />);
     const toggle = screen.getByRole("button", { name: "Switch between light and dark" });
@@ -504,5 +584,61 @@ describe("Language and theme", () => {
 
     await user.click(toggle);
     expect(document.documentElement.dataset.theme).toBe(second);
+  });
+});
+
+describe("The sky behind the page", () => {
+  const siteTone = () => document.querySelector<HTMLElement>(".site")!.dataset.tone;
+  const openAt = (hour: number) => {
+    vi.spyOn(Date.prototype, "getHours").mockReturnValue(hour);
+    render(<Site initialLanguage="pt" />);
+  };
+
+  test.each([
+    [3, "Boa madrugada.", "lateNight", "dark"],
+    [9, "Bom dia.", "morning", "light"],
+    [15, "Boa tarde.", "afternoon", "light"],
+    [21, "Boa noite.", "evening", "dark"],
+  ] as const)("greets the visitor by their own clock at %i h", async (hour, greeting, scene, tone) => {
+    openAt(hour);
+
+    expect(screen.getByText(greeting)).toBeTruthy();
+    expect(siteTone()).toBe(tone);
+    await waitFor(() => expect(player.show).toHaveBeenLastCalledWith(SCENES[scene], false));
+  });
+
+  test("shows the scene of the feeling with the verses, and the hour again for a new question", async () => {
+    vi.spyOn(Date.prototype, "getHours").mockReturnValue(9);
+    fetchMock.mockResolvedValue(found(answer({ mood: "company" })));
+    const user = await ask("nobody calls me");
+    await screen.findByText(VERSE.text);
+
+    expect(siteTone()).toBe("dark");
+    await waitFor(() => expect(player.show).toHaveBeenLastCalledWith(SCENES.company, false));
+
+    await user.click(screen.getByRole("button", { name: "Ask something else" }));
+    expect(siteTone()).toBe("light");
+    await waitFor(() => expect(player.show).toHaveBeenLastCalledWith(SCENES.morning, false));
+  });
+
+  test("follows the theme button", async () => {
+    openAt(9);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Trocar entre claro e escuro" }));
+
+    await waitFor(() => expect(siteTone()).toBe("dark"));
+    await waitFor(() => expect(player.show).toHaveBeenLastCalledWith(SCENES.morning, true));
+    document.documentElement.removeAttribute("data-theme");
+    document.cookie = "theme=; Max-Age=0; Path=/";
+  });
+
+  test("can be stopped by someone the movement bothers", async () => {
+    const user = userEvent.setup();
+    render(<Site initialLanguage="en" />);
+
+    await user.click(screen.getByRole("button", { name: "Stop the moving background" }));
+    await waitFor(() => expect(player.pause).toHaveBeenLastCalledWith(true));
+
+    await user.click(screen.getByRole("button", { name: "Move the background again" }));
+    await waitFor(() => expect(player.pause).toHaveBeenLastCalledWith(false));
   });
 });

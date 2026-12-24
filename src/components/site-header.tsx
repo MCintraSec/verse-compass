@@ -2,6 +2,7 @@ import type { Language } from "../lib/language";
 import { preferenceCookie, type Theme } from "../lib/preferences";
 import { SITE_LANGUAGES, SITE_TEXT } from "../lib/site-text";
 import { CompassMark } from "./compass-mark";
+import { isDarkTheme } from "./use-device";
 
 interface SiteHeaderProps {
   language: Language;
@@ -47,8 +48,7 @@ export function SiteHeader({ language, onLanguage, searching }: SiteHeaderProps)
 /** The theme lives on <html>, where the server also puts it, so the page never flashes. */
 function switchTheme() {
   const root = document.documentElement;
-  const current = root.dataset.theme ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-  const next: Theme = current === "dark" ? "light" : "dark";
+  const next: Theme = isDarkTheme() ? "light" : "dark";
   root.dataset.theme = next;
   document.cookie = preferenceCookie("theme", next);
 }

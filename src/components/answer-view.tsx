@@ -2,16 +2,19 @@ import type { Answer } from "../lib/find-verses";
 import type { SiteText } from "../lib/site-text";
 import type { ShownVerse } from "../lib/verify";
 import { CopyButton } from "./copy-button";
-import { Helplines } from "./helplines";
+import { type CountryChoice, Helplines } from "./helplines";
 
 interface AnswerViewProps {
   question: string;
   answer: Answer;
   text: SiteText;
   onAskAgain: () => void;
+  /** Whose helplines to show, once the visitor has said so. */
+  country: CountryChoice | undefined;
+  onCountry: (country: CountryChoice) => void;
 }
 
-export function AnswerView({ question, answer, text, onAskAgain }: AnswerViewProps) {
+export function AnswerView({ question, answer, text, onAskAgain, country, onCountry }: AnswerViewProps) {
   const { status, language, verses, showHelplines } = answer;
   return (
     <>
@@ -24,7 +27,7 @@ export function AnswerView({ question, answer, text, onAskAgain }: AnswerViewPro
           {text.askAgain}
         </button>
       </div>
-      {showHelplines && <Helplines language={language} />}
+      {showHelplines && <Helplines language={language} choice={country} onChoice={onCountry} />}
       {status === "found" ? (
         <ol className="verses">
           {verses.map((verse) => (

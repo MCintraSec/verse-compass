@@ -1,5 +1,5 @@
-/* The page opens at night and turns to day when the verses arrive ("Weeping may stay for
-   the night, but joy comes in the morning", Psalm 30:5). In the dark theme it stays night. */
+/* A moving scene (src/scenes) lies behind the page. The words on it follow its tone, light or
+   dark. The panels on top follow the theme instead. */
 :root {
   color-scheme: light;
   --theme-ground: #f6f9fb;
@@ -9,15 +9,6 @@
   --theme-ink-soft: #3b5064;
   --theme-accent: #0f4c75;
   --theme-on-accent: #ffffff;
-  --sun-glow: #ffd9b0;
-  --horizon-low: #f3b48c;
-  --horizon-high: #c98f7c;
-  --night-low: #3a6685;
-  --night-middle: #12395a;
-  --night-high: #081a2c;
-  --day-high: #a9cfe6;
-  --day-middle: #d3e7f1;
-  --day-low: #fbe9d6;
 
   --serif: var(--font-serif), Georgia, serif;
   --sans: var(--font-sans), system-ui, sans-serif;
@@ -34,15 +25,6 @@
   --theme-ink-soft: #a9bdce;
   --theme-accent: #ffc49a;
   --theme-on-accent: #33180a;
-  --sun-glow: #b98a78;
-  --horizon-low: #8a6a70;
-  --horizon-high: #5f5a6c;
-  --night-low: #21435f;
-  --night-middle: #0d2740;
-  --night-high: #050f1b;
-  --day-high: #081a2c;
-  --day-middle: #123049;
-  --day-low: #10273c;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -55,20 +37,14 @@
     --theme-ink-soft: #a9bdce;
     --theme-accent: #ffc49a;
     --theme-on-accent: #33180a;
-    --sun-glow: #b98a78;
-    --horizon-low: #8a6a70;
-    --horizon-high: #5f5a6c;
-    --night-low: #21435f;
-    --night-middle: #0d2740;
-    --night-high: #050f1b;
-    --day-high: #081a2c;
-    --day-middle: #123049;
-    --day-low: #10273c;
   }
 }
 
 body,
-.ask-box {
+.ask-box,
+.verse:nth-child(n + 2),
+.helplines + .verses .verse,
+.footer {
   --ground: var(--theme-ground);
   --panel: var(--theme-panel);
   --line: var(--theme-line);
@@ -78,12 +54,24 @@ body,
   --on-accent: var(--theme-on-accent);
 }
 
-/* Words written on the night sky are light in both themes. */
-.site[data-time="night"] {
-  --ground: #0a1a2a;
-  --ink: #eaf1f7;
-  --ink-soft: #a9bdce;
-  --accent: #ffc49a;
+.site[data-tone="light"] {
+  --ink: #12263a;
+  --ink-soft: #2c4156;
+  --accent: #0f4c75;
+  --focus: #0f4c75;
+  --shade: rgb(255 255 255 / 0.45);
+  --note-shade: 255 255 255 / 0.45;
+  --plain-sky: linear-gradient(#a9cfe6, #d3e7f1 45%, #fbe9d6);
+}
+
+.site[data-tone="dark"] {
+  --ink: #f1f5fa;
+  --ink-soft: #c9d5e2;
+  --accent: #ffd0a8;
+  --focus: #ffc49a;
+  --shade: rgb(8 18 32 / 0.6);
+  --note-shade: 8 18 32 / 0.44;
+  --plain-sky: linear-gradient(#081a2c, #12395a 60%, #2f5876);
 }
 
 /* Always light, so nobody in danger can miss it. */
@@ -138,78 +126,25 @@ button {
 
 /* Sky */
 .site {
-  min-height: 100vh;
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  background: var(--ground);
+  position: relative;
   color: var(--ink);
 }
 
-.sky {
-  position: relative;
-  isolation: isolate;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.sky::before,
-.sky::after {
-  content: "";
-  position: absolute;
+/* The plain sky keeps the words readable before the scene is drawn, or if it never is.
+   lvh, because the address bar of a phone comes and goes and must not redraw everything. */
+.scene {
+  position: fixed;
   inset: 0;
   z-index: -1;
-}
-
-/* Measured from the bottom, so the bright part always stays below the words. */
-.sky::before {
-  background:
-    radial-gradient(55% 9rem at 62% calc(100% - 6rem), var(--sun-glow), transparent),
-    linear-gradient(
-      to top,
-      var(--horizon-low) 5rem,
-      var(--horizon-high) 9rem,
-      var(--night-low) 17rem,
-      var(--night-middle) 58%,
-      var(--night-high)
-    );
-}
-
-.sky::after {
-  opacity: 0;
-  background: linear-gradient(
-    var(--day-high),
-    var(--day-middle) 16rem,
-    var(--day-low) min(36rem, 65%),
-    var(--ground) min(56rem, 100%)
-  );
-}
-
-/* Only towards day. Going back is immediate, or light words would sit on a light sky. */
-.site[data-time="day"] .sky::after {
-  opacity: 1;
-  transition: opacity 700ms ease-out;
-}
-
-.horizon {
-  display: block;
   width: 100%;
-  height: 13rem;
-  margin-top: auto;
+  height: 100vh;
+  height: 100lvh;
+  background: var(--plain-sky);
 }
 
-.hills-far {
-  fill: #8a6f7d;
-  opacity: 0.55;
-}
-
-.hills-middle {
-  fill: #2a4c68;
-}
-
-.hills-near {
-  fill: #0a1a2a;
+.sky {
+  min-height: 100vh;
+  min-height: 100svh;
 }
 
 /* Header */
@@ -317,14 +252,19 @@ button {
 .ask {
   width: min(100% - 2.5rem, 44rem);
   margin-inline: auto;
-  padding-block: clamp(2rem, 9vh, 5.5rem) 4.5rem;
+  padding-block: clamp(1.5rem, 8vh, 5rem) 14rem;
   text-align: center;
 }
 
-.ask h1 {
-  margin-bottom: 2.25rem;
+.greeting {
   font: 300 clamp(2.5rem, 5.8vw, 4.25rem) / 1.08 var(--serif);
   letter-spacing: -0.025em;
+}
+
+.ask h1 {
+  margin-block: 0.5rem 1.75rem;
+  font: 300 clamp(1.375rem, 2.6vw, 1.875rem) / 1.3 var(--serif);
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
@@ -338,7 +278,7 @@ button {
 }
 
 .ask-box:focus-within {
-  outline: 2px solid #ffc49a;
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 
@@ -429,7 +369,7 @@ button {
 .answer {
   width: var(--page);
   margin-inline: auto;
-  padding-bottom: 3.5rem;
+  padding-bottom: 5rem;
 }
 
 .answer:focus {
@@ -442,7 +382,7 @@ button {
   align-items: center;
   justify-content: center;
   gap: 0 1rem;
-  padding-top: 1.25rem;
+  padding-top: 0.5rem;
   color: var(--ink-soft);
   text-align: center;
 }
@@ -477,9 +417,10 @@ button {
   gap: 0.25rem 4rem;
   padding: 2rem 2.25rem 1.5rem;
   background: var(--panel);
+  color: var(--ink);
 }
 
-/* The best match comes first, written on the sky. The others share one sheet. */
+/* The best match comes first, written on the scene. The others share one sheet. */
 .verse:nth-child(2) {
   padding-top: 2.5rem;
   border-radius: 1.5rem 1.5rem 0 0;
@@ -548,19 +489,83 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 2rem 0 3.5rem;
+  padding: clamp(1.25rem, 5vh, 3rem) 0 3.5rem;
   background: none;
   text-align: center;
 }
 
-.verse:first-child:last-child {
-  padding-bottom: 1rem;
+/* Leaves the scene in view and lets the sheet below peek in, so it is clear there is more. */
+.verse:first-child:not(:last-child) {
+  min-height: calc(100vh - 12.25rem);
+  min-height: calc(100svh - 12.25rem);
+}
+
+/* A soft light or shade under the words, with no visible edge, for when they reach the land. */
+.site[data-tone="light"] .verse:first-child {
+  background: radial-gradient(50% 46% at 50% 50%, rgb(255 255 255 / 0.4) 55%, transparent);
+}
+
+.site[data-tone="dark"] .verse:first-child {
+  background: radial-gradient(50% 42% at 50% 52%, rgb(8 18 32 / 0.3) 45%, transparent);
+}
+
+/* Under a long verse the note reaches the bright horizon, so it brings its own shade. */
+@media (min-width: 62.01rem) {
+  .site[data-tone] .answer > .verses:not(.helplines + *) .verse:first-child {
+    isolation: isolate;
+  }
+
+  .site[data-tone] .answer > .verses:not(.helplines + *) .verse:first-child .note {
+    position: relative;
+  }
+
+  .site[data-tone] .answer > .verses:not(.helplines + *) .verse:first-child .note::before {
+    content: "";
+    position: absolute;
+    inset: -5rem -9rem -5.5rem;
+    z-index: -1;
+    background: radial-gradient(closest-side, rgb(var(--note-shade)) var(--note-reach, 45%), transparent);
+  }
+}
+
+/* On a short screen the note lands on the sun itself. */
+@media (min-width: 62.01rem) and (max-height: 51rem) {
+  .site[data-tone="dark"] {
+    --note-shade: 8 18 32 / 0.6;
+    --note-reach: 60%;
+  }
+}
+
+/* After the helplines nothing may be hard to read, so every verse goes on the sheet. */
+.helplines + .verses {
+  margin-top: 2rem;
+}
+
+.helplines + .verses .verse:first-child {
+  min-height: 0;
+  padding: 2rem 1.5rem 1.5rem;
+  background: var(--panel);
+  border-radius: 1.5rem;
+  color: var(--ink);
+}
+
+.helplines + .verses .verse:first-child:not(:last-child) {
+  border-radius: 1.5rem 1.5rem 0 0;
+}
+
+.helplines + .verses .verse:nth-child(2) {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.helplines + .verses .verse:nth-child(2):last-child {
+  border-radius: 0 0 1.5rem 1.5rem;
 }
 
 .verse:first-child blockquote {
   max-width: 56rem;
   font-size: clamp(1.75rem, 4.2vw, 3.25rem);
-  font-weight: 300;
+  font-weight: 350;
   line-height: 1.2;
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -600,10 +605,33 @@ button {
   margin-block: 0.75rem;
 }
 
+.helplines-country {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.helplines select {
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  background: #ffffff;
+  border: 1px solid #6b8296;
+  border-radius: 0.75rem;
+  color: var(--ink);
+  font: inherit;
+}
+
 .helplines li {
-  font-size: 1.1875rem;
+  margin-top: 0.625rem;
+  font-size: 1.125rem;
   font-weight: 600;
-  line-height: 1.75;
+  line-height: 1.4;
+}
+
+/* A number must not break in the middle. */
+.helplines .phone {
+  white-space: nowrap;
 }
 
 .helplines a {
@@ -631,17 +659,49 @@ button {
   text-underline-offset: 0.2em;
 }
 
+.footer button {
+  justify-self: start;
+  min-height: 2.75rem;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  /* Words change color with the scene. They come in when the new sky is already behind them, or
+     for a moment they would be light on light. The helplines never wait. */
+  .site[data-changed="true"][data-tone="light"] .header {
+    animation: into-light 450ms ease-out 450ms backwards;
+  }
+
+  .site[data-changed="true"][data-tone="dark"] .header {
+    animation: into-dark 450ms ease-out 450ms backwards;
+  }
+
+  .site[data-changed="true"] .ask,
+  .no-verse,
   .asked {
-    animation: rise 500ms ease-out 250ms backwards;
+    animation: rise 500ms ease-out 450ms backwards;
   }
 
   .verse {
-    animation: rise 600ms cubic-bezier(0.2, 0.8, 0.2, 1) 300ms backwards;
+    animation: rise 600ms cubic-bezier(0.2, 0.8, 0.2, 1) 500ms backwards;
   }
 
   .verse:nth-child(n + 2) {
-    animation-delay: 420ms;
+    animation-delay: 620ms;
+  }
+
+  @keyframes into-light {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes into-dark {
+    from {
+      opacity: 0;
+    }
   }
 
   @keyframes rise {
@@ -653,10 +713,6 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .site[data-time="day"] .sky::after {
-    transition: none;
-  }
-
   .mark[data-searching="true"] .mark-star {
     animation: none;
   }
@@ -670,6 +726,15 @@ button {
   .verse {
     grid-template-columns: minmax(0, 1fr);
     padding: 1.75rem 1.5rem 1rem;
+  }
+
+  /* On a narrow screen a long verse covers the land from side to side, so its shade does too. */
+  .site[data-tone="light"] .answer > .verses:not(.helplines + *) .verse:first-child,
+  .site[data-tone="dark"] .answer > .verses:not(.helplines + *) .verse:first-child {
+    --edge: 3rem;
+    margin-inline: -1.25rem;
+    padding-inline: 1.25rem;
+    background: linear-gradient(transparent, var(--shade) var(--edge), var(--shade) calc(100% - var(--edge)), transparent);
   }
 
   .note {
@@ -716,10 +781,6 @@ button {
 
   .helplines {
     padding: 1.5rem;
-  }
-
-  .horizon {
-    height: 11rem;
   }
 }
 

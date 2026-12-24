@@ -4,7 +4,7 @@ import type { Answer } from "../lib/find-verses";
 import { SITE_TEXT } from "../lib/site-text";
 import { handleChallenge, handleQuestion } from "./handle-question";
 
-const answer: Answer = { status: "none", language: "en", verses: [], showHelplines: false };
+const answer: Answer = { status: "none", language: "en", verses: [], showHelplines: false, mood: "dawn" };
 const allow = { check: vi.fn(() => 0) };
 const findAnswer = vi.fn(async (_question: string, _pageLanguage?: string) => answer);
 const readyAnswer = vi.fn(async (_question: string): Promise<Answer | undefined> => undefined);

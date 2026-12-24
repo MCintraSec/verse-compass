@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, test, vi } from "vitest";
 import { createClaudeModel, DEFAULT_MODEL } from "./claude";
+import { type Feeling, MOOD_FOR, MOODS } from "./mood";
 import type { Candidate } from "./search";
 import { ModelDeclinedError, ModelOutputError } from "./verse-model";
 
@@ -76,11 +77,23 @@ describe("createClaudeModel", () => {
 
   test("cleans and limits the search phrases", async () => {
     const phrases = [" God provides ", "", "x".repeat(900), "c", "d", "e", "f", "g"];
-    const { model } = setUp({ content: [json({ phrases, in_crisis: true })] });
+    const { model } = setUp({ content: [json({ phrases, in_crisis: true, feeling: "fear" })] });
     expect(await model.plan("I'm afraid", "en")).toEqual({
       phrases: ["God provides", "x".repeat(200), "c", "d", "e", "f"],
       inCrisis: true,
+      mood: "calm",
     });
+  });
+
+  test("lets the model name only a feeling the page has a scene for", async () => {
+    const plan = { phrases: ["God is near"], in_crisis: false };
+    const { model, requests } = setUp({ content: [json({ ...plan, feeling: "other" })] });
+    expect((await model.plan("what is hope?", "en")).mood).toBe("dawn");
+    const { enum: feelings } = requests[0]!.body.output_config.format.schema.properties.feeling;
+    expect(new Set(feelings.map((feeling: Feeling) => MOOD_FOR[feeling]))).toEqual(new Set(MOODS));
+
+    const { model: inventive } = setUp({ content: [json({ ...plan, feeling: "<script>" })] });
+    await expect(inventive.plan("x", "en")).rejects.toThrow(ModelOutputError);
   });
 
   test("reads only the reply that came after a fallback", async () => {

@@ -4,6 +4,8 @@ import type { SiteText } from "../lib/site-text";
 
 interface AskFormProps {
   text: SiteText;
+  /** Undefined until the visitor's hour is known. */
+  greeting: string | undefined;
   phase: "idle" | "searching" | "failed";
   onAsk: (question: string) => Promise<void>;
   autoFocus: boolean;
@@ -12,7 +14,7 @@ interface AskFormProps {
 
 const SHOW_LEFT_BELOW = 80;
 
-export function AskForm({ text, phase, onAsk, autoFocus, children }: AskFormProps) {
+export function AskForm({ text, greeting, phase, onAsk, autoFocus, children }: AskFormProps) {
   const [question, setQuestion] = useState("");
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const searching = phase === "searching";
@@ -41,6 +43,8 @@ export function AskForm({ text, phase, onAsk, autoFocus, children }: AskFormProp
 
   return (
     <div className="ask">
+      {/* The line is there from the start, so nothing moves when the greeting arrives. */}
+      <p className="greeting">{greeting ?? "\u00a0"}</p>
       <h1 id="question-title">{text.question}</h1>
       <form className="ask-box" onSubmit={submit}>
         <textarea

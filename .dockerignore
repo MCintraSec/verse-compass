@@ -6,6 +6,7 @@ data
 evals
 # Command-line tools; the site does not use them and some need evals.
 scripts
+mcp
 # Some tests use files from evals.
 **/*.test.*
 .env*

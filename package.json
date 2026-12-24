@@ -13,6 +13,7 @@
     "embed": "tsx scripts/embed.ts",
     "setup": "npm run ingest && npm run embed",
     "search": "tsx scripts/search.ts",
+    "mcp": "tsx mcp/stdio.ts",
     "save:examples": "tsx --env-file-if-exists=.env.local scripts/save-examples.ts",
     "check:retrieval": "tsx scripts/check-retrieval.ts",
     "typecheck": "tsc --noEmit",
@@ -24,7 +25,8 @@
     "build": "next build",
     "start": "next start",
     "eval": "tsx --env-file-if-exists=.env.local evals/run.ts",
-    "eval:crisis": "tsx --env-file-if-exists=.env.local evals/crisis.ts"
+    "eval:crisis": "tsx --env-file-if-exists=.env.local evals/crisis.ts",
+    "eval:mood": "tsx --env-file-if-exists=.env.local evals/mood.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
@@ -39,6 +41,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
     "@types/better-sqlite3": "^9.6.0",

@@ -2,6 +2,7 @@ import { findCrisisSigns } from "./crisis";
 import type { Db } from "./db";
 import type { Embedder } from "./embeddings";
 import { detectLanguage, type Language } from "./language";
+import type { Mood } from "./mood";
 import { type Candidate, searchVerses } from "./search";
 import { type Rejection, type ShownVerse, verifyPicks } from "./verify";
 import { ModelDeclinedError, type Pick, type Plan, type VerseModel } from "./verse-model";
@@ -13,6 +14,8 @@ export interface Answer {
   verses: ShownVerse[];
   /** Show where to get help, whatever the status. */
   showHelplines: boolean;
+  /** The scene behind the page. */
+  mood: Mood;
 }
 
 /** What happened on the way to the answer. Used by the evals; never sent to the browser. */
@@ -38,15 +41,16 @@ export async function findVerses(
 ): Promise<{ answer: Answer; trace: Trace }> {
   const language = detectLanguage(question, pageLanguage);
   // If the model would not even look, we cannot rule out danger, so the helplines are shown.
-  const { phrases, inCrisis } = await unlessDeclined<Plan>(model.plan(question, language), {
+  const { phrases, inCrisis, mood } = await unlessDeclined<Plan>(model.plan(question, language), {
     phrases: [],
     inCrisis: true,
+    mood: "dawn",
   });
   const showHelplines = inCrisis || findCrisisSigns(question) !== null;
   // Nothing to look for, so the second and more expensive call is skipped. Never in a crisis.
   if (phrases.length === 0 && !showHelplines) {
     return {
-      answer: { status: "none", language, verses: [], showHelplines },
+      answer: { status: "none", language, verses: [], showHelplines, mood: "dawn" },
       trace: { phrases, candidates: [], picks: [], rejected: [] },
     };
   }
@@ -58,8 +62,10 @@ export async function findVerses(
   rejected.forEach(onRejected);
 
   const status = picks === null ? "declined" : verses.length > 0 ? "found" : "none";
+  // In danger the page stays as it was: a cheerful scene chosen by mistake would hurt.
+  const scene = status === "found" && !showHelplines ? mood : "dawn";
   return {
-    answer: { status, language, verses, showHelplines },
+    answer: { status, language, verses, showHelplines, mood: scene },
     trace: { phrases, candidates, picks: picks ?? [], rejected },
   };
 }
